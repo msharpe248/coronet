@@ -20,7 +20,7 @@ Everything the app expects to find in App Store Connect. The identifiers must ma
 | Reference name | Unlock all packs |
 | Display name (35 max) | `Unlock All Packs` |
 | Description (55 max) | `Every puzzle pack, on iPhone, iPad and Mac.` |
-| Price | $1.99 (US price; other countries follow Apple's matching tier) |
+| Price | {{PRICE}} |
 | Family Sharing | Your choice. Non-consumables can be shared with a family. |
 
 The purchase needs its own review screenshot: use `screenshots/iphone-6.9/04-packs.png`, or a picture of the unlock screen.
