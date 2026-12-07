@@ -8,8 +8,10 @@ import SwiftUI
 final class GameCenterManager {
     static let solvedLeaderboard = "coronet.solved"
 
+    /// App Store Connect allows only letters, digits, periods and underscores in an
+    /// identifier, so the hyphens of a pack's own identifier become underscores.
     static func achievement(forPack id: String) -> String {
-        "coronet.pack.\(id)"
+        "coronet.pack.\(id.replacingOccurrences(of: "-", with: "_"))"
     }
 
     /// True when the player is signed in and Game Center knows this game. The trophy button

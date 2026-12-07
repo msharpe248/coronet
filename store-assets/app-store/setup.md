@@ -43,19 +43,19 @@ Turn Game Center on for both platforms, then add:
 
 ### Achievements
 
-The app reports each one as a percentage, so players see it fill up as they work through a pack. Points must total 1000 or less.
+The app reports each one as a percentage, so players see it fill up as they work through a pack. Apple allows at most 100 points for one achievement and 1000 across the game, so each is worth 100.
 
 | Achievement ID | Name | Before it is earned | Once earned | Points |
 |---|---|---|---|---|
-| `coronet.pack.first-steps` | First Steps | Solve every puzzle in First Steps. | You solved every puzzle in First Steps. | 100 |
-| `coronet.pack.honeycomb` | Honeycomb | Solve every puzzle in Honeycomb. | You solved every puzzle in Honeycomb. | 200 |
-| `coronet.pack.patchwork` | Patchwork | Solve every puzzle in Patchwork. | You solved every puzzle in Patchwork. | 200 |
-| `coronet.pack.shapes` | Shapes | Solve every puzzle in Shapes. | You solved every puzzle in Shapes. | 200 |
-| `coronet.pack.grand-boards` | Grand Boards | Solve every puzzle in Grand Boards. | You solved every puzzle in Grand Boards. | 300 |
+| `coronet.pack.first_steps` | First Steps | Solve every puzzle in First Steps. | You solved every puzzle in First Steps. | 100 |
+| `coronet.pack.honeycomb` | Honeycomb | Solve every puzzle in Honeycomb. | You solved every puzzle in Honeycomb. | 100 |
+| `coronet.pack.patchwork` | Patchwork | Solve every puzzle in Patchwork. | You solved every puzzle in Patchwork. | 100 |
+| `coronet.pack.shapes` | Shapes | Solve every puzzle in Shapes. | You solved every puzzle in Shapes. | 100 |
+| `coronet.pack.grand_boards` | Grand Boards | Solve every puzzle in Grand Boards. | You solved every puzzle in Grand Boards. | 100 |
 
-Each achievement needs a 512 × 512 or 1024 × 1024 picture. `brand/app-icon-1024.png` will do until there is something better.
+Each achievement needs a picture. They are in `game-center/`, one per pack and named after it (`first-steps.png` and so on), 1024 × 1024 with no transparency. Game Center shows them in a circle. `Tools/achievement-icons.swift` draws them; add a picture there for any later pack.
 
-A pack added in a later version needs an achievement with the ID `coronet.pack.` followed by the pack's ID.
+A pack added in a later version needs an achievement with the ID `coronet.pack.` followed by the pack's ID, with any hyphen written as an underscore (App Store Connect allows only letters, digits, periods and underscores).
 
 ## App privacy
 
@@ -91,6 +91,7 @@ In `screenshots/`. Sizes are the ones App Store Connect accepts.
 | `iphone-6.9` | iPhone, large display | 1320 × 2868 |
 | `iphone-6.3` | iPhone, medium display (the one size Apple requires) | 1206 × 2622 |
 | `iphone-duo` | iPhone Duo, outer display | 1398 × 2034 |
+| `iphone-duo-inner` | iPhone Duo, inner display (unfolded) | 2853 × 2007 |
 | `ipad-13` | iPad 13-inch (required for iPad) | 2064 × 2752 |
 | `mac` | Mac (required for Mac) | 1440 × 900 |
 

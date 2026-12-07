@@ -5,6 +5,10 @@
 #   Tools/screenshots.sh ios      the simulators only
 #   Tools/screenshots.sh mac      the Mac only
 #   Tools/screenshots.sh ipad-13  one simulator, by its folder name
+#   Tools/screenshots.sh iphone-duo-inner
+#                                 the iPhone Duo's inner display. Nothing on the command line
+#                                 can unfold the simulator, so this one waits until you unfold
+#                                 it in Xcode's Device Hub, and is left out of "all" and "ios".
 #
 # It runs a debug build with `-demo YES`, which starts from made-up progress and saves
 # nothing, so real progress, iCloud and Game Center are never touched. Simulators are
@@ -53,12 +57,14 @@ theme_scenes=(
 mac_scenes=("${scenes[@]:0:8}" "09-puzzles|-debugRoute honeycomb" "${theme_scenes[@]}")
 scenes+=("${theme_scenes[@]}")
 
-# Folder | simulator name | device type | display to capture (blank for the only one)
-# The iPhone Duo has two displays; "primary" is the outer one, which is lit while it is folded.
+# Folder | simulator name | device type | display to capture (blank for the only one) | "unfold"
+# The iPhone Duo has two displays: "primary" is the outer one, which is lit while it is folded,
+# and "primary-1" is the inner one, which stays black until the simulator is unfolded by hand.
 devices=(
     "iphone-6.9|Coronet screenshots iPhone 6.9|com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max"
     "iphone-6.3|Coronet screenshots iPhone 6.3|com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro"
     "iphone-duo|Coronet screenshots iPhone Duo|com.apple.CoreSimulator.SimDeviceType.iPhone-Duo|primary"
+    "iphone-duo-inner|Coronet screenshots iPhone Duo|com.apple.CoreSimulator.SimDeviceType.iPhone-Duo|primary-1|unfold"
     "ipad-13|Coronet screenshots iPad 13|com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB"
 )
 
@@ -82,8 +88,9 @@ if [ "$what" != mac ]; then
     build_for 'generic/platform=iOS Simulator'
     app="$build/Build/Products/Debug-iphonesimulator/Coronet.app"
     for device in "${devices[@]}"; do
-        IFS='|' read -r folder name type display <<<"$device"
+        IFS='|' read -r folder name type display manual <<<"$device"
         if [ -n "$only" ] && [ "$only" != "$folder" ]; then continue; fi
+        if [ -n "$manual" ] && [ "$only" != "$folder" ]; then continue; fi
         id=$(simulator "$name" "$type")
         xcrun simctl boot "$id" 2>/dev/null || true
         until xcrun simctl list devices | grep -F "$id" | grep -q Booted; do sleep 1; done
@@ -92,6 +99,14 @@ if [ "$what" != mac ]; then
         xcrun simctl install "$id" "$app"
         sleep 6
         mkdir -p "$out/$folder/themes"
+        if [ -n "$manual" ]; then
+            # A black picture of this size is about 100 KB; anything on the screen makes it far larger.
+            echo "Unfold \"$name\" in Xcode's Device Hub. Waiting for its inner display to light up…"
+            until xcrun simctl io "$id" screenshot --display="$display" "$out/$folder/raw.png" >/dev/null 2>&1 &&
+                [ "$(stat -f%z "$out/$folder/raw.png")" -gt 400000 ]; do sleep 3; done
+            rm "$out/$folder/raw.png"
+            sleep 3
+        fi
         for scene in "${scenes[@]}"; do
             IFS='|' read -r file arguments <<<"$scene"
             xcrun simctl terminate "$id" $bundle 2>/dev/null || true

@@ -12,6 +12,7 @@ Everything needed for the App Store listing and for a website about Coronet.
 | `app-store/setup.md` | What to create in App Store Connect: the purchase, Game Center, privacy answers, review notes. |
 | `brand/` | App icon, the crown as SVG, colors, type and tone of voice. |
 | `screenshots/` | App Store screenshots for each device, at the sizes Apple accepts. |
+| `game-center/` | The picture for each Game Center achievement, one per pack. |
 
 ## To fill in
 
@@ -39,6 +40,7 @@ These placeholders appear in the documents. Replace each one everywhere before p
 | `screenshots/iphone-6.9` | iPhone, large display | 1320 × 2868 |
 | `screenshots/iphone-6.3` | iPhone, medium display (the one size Apple requires) | 1206 × 2622 |
 | `screenshots/iphone-duo` | iPhone Duo, outer display | 1398 × 2034 |
+| `screenshots/iphone-duo-inner` | iPhone Duo, inner display (unfolded) | 2853 × 2007 |
 | `screenshots/ipad-13` | iPad 13-inch | 2064 × 2752 |
 | `screenshots/mac` | Mac | 1440 × 900 |
 
@@ -46,4 +48,4 @@ They are taken by `Tools/screenshots.sh`, which runs the app with made-up progre
 
 Each folder holds the numbered pictures for the store (ten, or nine on the Mac, which is as many as Apple takes per size) and a `themes` folder with one board in each of the ten themes the numbered pictures do not show. The `themes` pictures are the same size, so any of them can replace a numbered one.
 
-Not included yet: the iPhone Duo's inner display (2007 × 2853).
+The inner-display pictures are not retaken by a plain run of the script, because nothing on the command line can unfold the simulator. Run `Tools/screenshots.sh iphone-duo-inner` and unfold the "Coronet screenshots iPhone Duo" simulator in Xcode's Device Hub when it asks.

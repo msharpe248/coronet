@@ -2,15 +2,13 @@
 
 Text to paste into App Store Connect. Character limits are Apple's; the counts are for the text below.
 
-## Name (30 max) — 23
+## Name (30 max) — 14
 
 ```
-Coronet: Hexagon Queens
+Coronet Queens
 ```
 
-"Coronet" on its own is already used by another app, and store names must be unique. The name under the icon on the device is set in the app and stays "Coronet".
-
-If this one is taken too: `Coronet - Queens Logic` (22) or `Coronet Queens` (14).
+This is the name the app record was created with. "Coronet" on its own is already used by another app, and store names must be unique. The name under the icon on the device is set in the app and stays "Coronet".
 
 ## Subtitle (30 max) — 30
 
