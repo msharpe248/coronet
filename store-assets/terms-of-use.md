@@ -2,7 +2,7 @@
 
 Effective {{EFFECTIVE_DATE}}
 
-These terms apply to the Coronet app for iPhone, iPad and Mac, published by {{DEVELOPER_NAME}} ("we"). By using the app you agree to them.
+These terms apply to the Coronet app for iPhone, iPad and Mac, published by Michael Sharpe ("we"). By using the app you agree to them.
 
 ## 1. Using the app
 

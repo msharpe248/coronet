@@ -2,7 +2,7 @@
 
 Effective {{EFFECTIVE_DATE}}
 
-Coronet is published by {{DEVELOPER_NAME}}. This policy covers the Coronet app for iPhone, iPad and Mac.
+Coronet is published by Michael Sharpe. This policy covers the Coronet app for iPhone, iPad and Mac.
 
 **In short: Coronet does not collect any data about you.** There are no accounts, no ads, no analytics and no tracking. The app contains no third-party code, and we do not run any servers for it.
 

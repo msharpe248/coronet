@@ -20,7 +20,6 @@ These placeholders appear in the documents. Replace each one everywhere before p
 
 | Placeholder | Meaning |
 |---|---|
-| `{{DEVELOPER_NAME}}` | The person or company publishing the app, as it appears on the App Store. |
 | `{{WEBSITE_URL}}` | Address of the website. |
 | `{{CONTACT_EMAIL}}` | An address for privacy questions. If there is none, delete it from the last line of the privacy policy. |
 | `{{EFFECTIVE_DATE}}` | The date the policy and terms take effect. |
