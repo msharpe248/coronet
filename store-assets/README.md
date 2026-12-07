@@ -14,18 +14,6 @@ Everything needed for the App Store listing and for a website about Coronet.
 | `screenshots/` | App Store screenshots for each device, at the sizes Apple accepts. |
 | `game-center/` | The picture for each Game Center achievement, one per pack. |
 
-## To fill in
-
-These placeholders appear in the documents. Replace each one everywhere before publishing.
-
-| Placeholder | Meaning |
-|---|---|
-| `{{WEBSITE_URL}}` | Address of the website. |
-| `{{CONTACT_EMAIL}}` | An address for privacy questions. If there is none, delete it from the last line of the privacy policy. |
-| `{{EFFECTIVE_DATE}}` | The date the policy and terms take effect. |
-| `{{JURISDICTION}}` | The country or state whose law governs the terms. |
-| `{{PRICE}}` | Price of the unlock (in `app-store/setup.md`). |
-
 ## To decide
 
 - **Future packs.** The terms say a later pack "may be included in your purchase or offered separately". If the purchase will always include future packs, say so in section 2 of the terms and in the listing; it is a selling point.

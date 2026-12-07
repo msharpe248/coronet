@@ -98,6 +98,6 @@ The first release of Coronet.
 | Field | Value |
 |---|---|
 | Support URL | `https://github.com/msharpe248/coronet/issues`, or the support page on the website |
-| Marketing URL (optional) | `{{WEBSITE_URL}}` |
+| Marketing URL (optional) | `https://irendi.com/coronet` |
 | Privacy Policy URL | the privacy policy page on the website |
 | License Agreement | Apple's standard agreement. Leave the custom field empty. |

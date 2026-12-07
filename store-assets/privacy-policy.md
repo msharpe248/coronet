@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective {{EFFECTIVE_DATE}}
+Effective December 7, 2026
 
 Coronet is published by Michael Sharpe. This policy covers the Coronet app for iPhone, iPad and Mac.
 
@@ -38,8 +38,8 @@ Coronet does not collect data from anyone, including children.
 
 ## Changes to this policy
 
-If this policy changes, the new version will be posted at {{WEBSITE_URL}} with a new effective date.
+If this policy changes, the new version will be posted at https://irendi.com/coronet with a new effective date.
 
 ## Contact
 
-Questions about this policy can be raised at https://github.com/msharpe248/coronet/issues or sent to {{CONTACT_EMAIL}}.
+Questions about this policy can be raised at https://github.com/msharpe248/coronet/issues or sent to support@irendi.com.

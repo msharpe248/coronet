@@ -1,6 +1,6 @@
 # Terms of Use
 
-Effective {{EFFECTIVE_DATE}}
+Effective December 7, 2026
 
 These terms apply to the Coronet app for iPhone, iPad and Mac, published by Michael Sharpe ("we"). By using the app you agree to them.
 
@@ -40,11 +40,11 @@ Nothing in these terms limits rights you have under consumer law that cannot be 
 
 ## 7. Changes
 
-We may update these terms. The current version will be posted at {{WEBSITE_URL}} with its effective date.
+We may update these terms. The current version will be posted at https://irendi.com/coronet with its effective date.
 
 ## 8. Governing law
 
-These terms are governed by the laws of {{JURISDICTION}}.
+These terms are governed by the laws of the United States of America.
 
 ## 9. Contact
 
