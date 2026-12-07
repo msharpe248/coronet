@@ -1,0 +1,27 @@
+{
+  "identifier" : "C0R0NE70",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : true,
+      "internalID" : "C0R0NE71",
+      "localizations" : [
+        {
+          "description" : "Every paid pack, on iPhone, iPad and Mac.",
+          "displayName" : "Unlock all packs",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.irendi.coronet.unlockall",
+      "referenceName" : "Unlock all packs",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {},
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

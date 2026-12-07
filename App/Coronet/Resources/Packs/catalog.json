@@ -1,0 +1,41 @@
+{
+  "format" : 1,
+  "packs" : [
+    {
+      "file" : "first-steps",
+      "free" : true,
+      "id" : "first-steps",
+      "name" : "First Steps",
+      "subtitle" : "Squares and hexagons"
+    },
+    {
+      "file" : "honeycomb",
+      "free" : false,
+      "id" : "honeycomb",
+      "name" : "Honeycomb",
+      "subtitle" : "Hexagons"
+    },
+    {
+      "file" : "patchwork",
+      "free" : false,
+      "id" : "patchwork",
+      "name" : "Patchwork",
+      "subtitle" : "Squares"
+    },
+    {
+      "file" : "shapes",
+      "free" : false,
+      "id" : "shapes",
+      "name" : "Shapes",
+      "subtitle" : "Plus signs, stairs, arrows"
+    },
+    {
+      "file" : "grand-boards",
+      "free" : false,
+      "id" : "grand-boards",
+      "name" : "Grand Boards",
+      "subtitle" : "The largest boards"
+    }
+  ],
+  "unlockProductID" : "com.irendi.coronet.unlockall"
+}

@@ -1,0 +1,59 @@
+{
+  "seed": 20261206,
+  "unlockProductID": "com.irendi.coronet.unlockall",
+  "packs": [
+    {
+      "id": "first-steps", "name": "First Steps", "subtitle": "Squares and hexagons", "free": true,
+      "segments": [
+        { "geometry": "square", "size": 5, "count": 6, "difficulty": ["easy"] },
+        { "geometry": "square", "size": 6, "count": 8, "difficulty": ["easy"], "minScore": 1 },
+        { "geometry": "hex", "size": 4, "count": 6, "difficulty": ["easy"] },
+        { "geometry": "square", "size": 7, "count": 8, "difficulty": ["easy", "medium"], "minScore": 2 },
+        { "geometry": "hex", "size": 4, "count": 6, "difficulty": ["easy", "medium"], "minScore": 2 },
+        { "geometry": "square", "size": 8, "count": 8, "difficulty": ["medium"] },
+        { "geometry": "hex", "size": 5, "count": 10, "difficulty": ["easy", "medium"], "minScore": 2 },
+        { "geometry": "square", "size": 8, "count": 4, "difficulty": ["medium"], "shapes": 1 },
+        { "geometry": "square", "size": 9, "count": 4, "difficulty": ["medium"] }
+      ]
+    },
+    {
+      "id": "honeycomb", "name": "Honeycomb", "subtitle": "Hexagons", "free": false,
+      "segments": [
+        { "geometry": "hex", "size": 4, "count": 20, "difficulty": ["easy", "medium"], "minScore": 2 },
+        { "geometry": "hex", "size": 5, "count": 15, "difficulty": ["easy"], "minScore": 2 },
+        { "geometry": "hex", "size": 5, "count": 35, "difficulty": ["medium"] },
+        { "geometry": "hex", "size": 6, "count": 30, "difficulty": ["medium"] },
+        { "geometry": "hex", "size": 6, "count": 10, "difficulty": ["hard"] },
+        { "geometry": "hex", "size": 7, "count": 10, "difficulty": ["medium", "hard"] }
+      ]
+    },
+    {
+      "id": "patchwork", "name": "Patchwork", "subtitle": "Squares", "free": false,
+      "segments": [
+        { "geometry": "square", "size": 6, "count": 15, "difficulty": ["easy", "medium"], "minScore": 2 },
+        { "geometry": "square", "size": 7, "count": 25, "difficulty": ["easy", "medium"], "minScore": 3 },
+        { "geometry": "square", "size": 8, "count": 35, "difficulty": ["medium"] },
+        { "geometry": "square", "size": 9, "count": 25, "difficulty": ["medium", "hard"] },
+        { "geometry": "square", "size": 10, "count": 20, "difficulty": ["medium", "hard"] }
+      ]
+    },
+    {
+      "id": "shapes", "name": "Shapes", "subtitle": "Plus signs, stairs, arrows", "free": false,
+      "segments": [
+        { "geometry": "square", "size": 7, "count": 15, "difficulty": ["easy", "medium"], "shapes": 1 },
+        { "geometry": "square", "size": 8, "count": 30, "difficulty": ["medium"], "shapes": 2 },
+        { "geometry": "square", "size": 9, "count": 20, "difficulty": ["medium", "hard"], "shapes": 2 },
+        { "geometry": "square", "size": 10, "count": 15, "difficulty": ["medium", "hard"], "shapes": 3 }
+      ]
+    },
+    {
+      "id": "grand-boards", "name": "Grand Boards", "subtitle": "The largest boards", "free": false,
+      "segments": [
+        { "geometry": "hex", "size": 7, "count": 20, "difficulty": ["medium", "hard", "expert"] },
+        { "geometry": "square", "size": 11, "count": 20, "difficulty": ["medium", "hard"] },
+        { "geometry": "square", "size": 12, "count": 10, "difficulty": ["medium", "hard"] },
+        { "geometry": "hex", "size": 8, "count": 10, "difficulty": ["medium", "hard", "expert"] }
+      ]
+    }
+  ]
+}
