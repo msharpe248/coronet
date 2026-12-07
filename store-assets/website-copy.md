@@ -43,7 +43,7 @@ Place one queen in every row, every column and every colored region, and never l
 - Support: `support.md`
 - Privacy Policy: `privacy-policy.md`
 - Terms of Use: `terms-of-use.md`
-- Source code: {{GITHUB_URL}}
+- Source code: https://github.com/msharpe248/coronet
 
 ## Pictures
 

@@ -26,7 +26,7 @@ Game Center and iCloud are services run by Apple under Apple's terms. Coronet us
 
 ## 4. Source code
 
-The source code of Coronet is published at {{GITHUB_URL}} under the license in that repository. That license permits non-commercial use only. It is separate from these terms, which cover the app you download from the App Store.
+The source code of Coronet is published at https://github.com/msharpe248/coronet under the license in that repository. That license permits non-commercial use only. It is separate from these terms, which cover the app you download from the App Store.
 
 ## 5. No warranty
 
@@ -48,4 +48,4 @@ These terms are governed by the laws of {{JURISDICTION}}.
 
 ## 9. Contact
 
-{{GITHUB_URL}}/issues
+https://github.com/msharpe248/coronet/issues

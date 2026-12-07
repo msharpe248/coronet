@@ -30,7 +30,7 @@ If you have chosen in your device settings to share analytics with app developer
 
 ## Support requests
 
-Support is handled through GitHub at {{GITHUB_URL}}. Anything you post there is public and is covered by GitHub's own privacy statement. Please do not include personal information in a report.
+Support is handled through GitHub at https://github.com/msharpe248/coronet. Anything you post there is public and is covered by GitHub's own privacy statement. Please do not include personal information in a report.
 
 ## Children
 
@@ -42,4 +42,4 @@ If this policy changes, the new version will be posted at {{WEBSITE_URL}} with a
 
 ## Contact
 
-Questions about this policy can be raised at {{GITHUB_URL}}/issues or sent to {{CONTACT_EMAIL}}.
+Questions about this policy can be raised at https://github.com/msharpe248/coronet/issues or sent to {{CONTACT_EMAIL}}.

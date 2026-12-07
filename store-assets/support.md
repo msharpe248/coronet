@@ -1,6 +1,6 @@
 # Coronet Support
 
-For bug reports, questions and requests, open an issue at **{{GITHUB_URL}}/issues**.
+For bug reports, questions and requests, open an issue at **https://github.com/msharpe248/coronet/issues**.
 
 When reporting a problem, it helps to include:
 
@@ -62,4 +62,4 @@ Open Settings in the app (the gear, on every screen) and choose one of the fifte
 
 ### Is the source code available?
 
-Yes, at {{GITHUB_URL}}. It may be used for non-commercial purposes only; see the license there.
+Yes, at https://github.com/msharpe248/coronet. It may be used for non-commercial purposes only; see the license there.
