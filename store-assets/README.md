@@ -26,7 +26,6 @@ These placeholders appear in the documents. Replace each one everywhere before p
 | `{{EFFECTIVE_DATE}}` | The date the policy and terms take effect. |
 | `{{JURISDICTION}}` | The country or state whose law governs the terms. |
 | `{{PRICE}}` | Price of the unlock (in `app-store/setup.md`). |
-| `{{COPYRIGHT_HOLDER}}` | In `LICENSE` at the top of the repository. |
 
 ## To decide
 

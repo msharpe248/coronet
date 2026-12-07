@@ -90,7 +90,7 @@ The first release of Coronet.
 ## Copyright
 
 ```
-2026 {{DEVELOPER_NAME}}
+2026 Michael Sharpe
 ```
 
 ## URLs
