@@ -7,6 +7,7 @@ struct BoardView: View {
     let session: GameSession
 
     @State private var touch: Touch?
+    @State private var look: Look?
 
     /// One finger-down to finger-up.
     private struct Touch {
@@ -16,52 +17,94 @@ struct BoardView: View {
         var heldLongEnough = false
     }
 
+    /// One finger-down to finger-up while the Lines tool is on.
+    private struct Look {
+        /// What was lit before the touch, and what the touch landed on.
+        let before: Highlight?
+        let first: Highlight?
+        var strayed = false
+    }
+
+    /// Room around the board. The Lines tool needs more, for the tabs at the line ends.
+    private var padding: CGFloat { session.linesOn ? 26 : 6 }
+
     var body: some View {
         let geometry = session.geometry
         GeometryReader { proxy in
-            let fit = geometry.fit(in: proxy.size, padding: 6)
-            ZStack {
-                BoardCanvas(puzzle: session.puzzle, geometry: geometry, fit: fit, theme: theme)
-                HintCanvas(geometry: geometry, fit: fit, hint: session.hint, theme: theme)
-                    .allowsHitTesting(false)
-                ForEach(0..<geometry.centers.count, id: \.self) { cell in
-                    MarkView(
-                        shown: session.shown(cell),
-                        size: fit.scale * 0.62,
-                        delay: session.distanceFromLastQueen(cell) * 0.028,
-                        celebrate: session.solved,
-                        celebrateDelay: Double(geometry.centers[cell].x - geometry.bounds.minX) * 0.05,
-                        backdrop: clearing(cell))
-                        .position(fit.point(geometry.centers[cell]))
-                }
-                .allowsHitTesting(false)
-            }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        // A small wobble during a tap must not start painting, so require real travel.
-                        let travelled = hypot(value.translation.width, value.translation.height) > fit.scale * 0.35
-                        moved(to: geometry.cell(at: fit.unit(value.location)), travelled: travelled)
-                    }
-                    .onEnded { _ in lifted() })
+            // Where the board will be once any change of padding has settled.
+            let fit = geometry.fit(in: proxy.size, padding: padding)
+            BoardLayers(session: session, theme: theme, size: proxy.size, padding: padding)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            let point = fit.unit(value.location)
+                            if session.linesOn {
+                                looked(at: point)
+                            } else {
+                                // A small wobble during a tap must not start painting, so require real travel.
+                                let travelled = hypot(value.translation.width, value.translation.height) > fit.scale * 0.35
+                                moved(to: geometry.cell(at: point), travelled: travelled)
+                            }
+                        }
+                        .onEnded { _ in
+                            lookEnded()
+                            lifted()
+                        })
         }
         .aspectRatio(geometry.bounds.width / geometry.bounds.height, contentMode: .fit)
+        .animation(.spring(response: 0.32, dampingFraction: 0.86), value: session.linesOn)
         .sensoryFeedback(.impact(weight: .light), trigger: session.queenCount)
         .sensoryFeedback(.success, trigger: session.solved) { _, solved in solved }
+        .sensoryFeedback(.selection, trigger: session.highlight)
+        #if DEBUG
+        .task {
+            // `-debugLook "2.5,3.5|-0.3,1.5"`: one touch per point, given in board units.
+            guard session.linesOn, let text = UserDefaults.standard.string(forKey: "debugLook") else { return }
+            for touch in text.split(separator: "|") {
+                let numbers = touch.split(separator: ",").compactMap { Double($0) }
+                guard numbers.count == 2 else { continue }
+                looked(at: CGPoint(x: numbers[0], y: numbers[1]))
+                lookEnded()
+            }
+        }
+        #endif
         .accessibilityElement()
         .accessibilityLabel("Board, \(session.queenCount) of \(session.queensNeeded) queens placed")
     }
 
-    /// The color a mark clears around itself, in the themes with a texture under the marks.
-    /// None while a hint is showing: the patches would shine through its dimming and bands.
-    private func clearing(_ cell: Int) -> Color? {
-        guard theme.clearsUnderMarks, session.hint == nil else { return nil }
-        return theme.cellFill(session.puzzle.regions[cell]).color
+    // MARK: The Lines tool
+
+    /// A touch on a cell lights up everything that cell shares; a touch off the board lights
+    /// up the line that ends nearest to it. The highlight follows the finger.
+    private func looked(at point: CGPoint) {
+        let geometry = session.geometry
+        let found = geometry.cell(containing: point).map(Highlight.cell)
+            ?? geometry.lineEnd(near: point).map { Highlight.line($0.unit) }
+        if look == nil {
+            look = Look(before: session.highlight, first: found)
+        }
+        if found != look?.first {
+            look?.strayed = true
+        }
+        if let found, found != session.highlight {
+            session.highlight = found
+        }
     }
 
+    /// Touching what is already lit, and nothing else, turns it off.
+    private func lookEnded() {
+        guard let ended = look else { return }
+        look = nil
+        if ended.before != nil, ended.before == ended.first, !ended.strayed {
+            session.highlight = nil
+        }
+    }
+
+    // MARK: Marking
+
     private func moved(to cell: Int?, travelled: Bool) {
-        guard !session.solved else { return }
+        guard !session.solved, !session.linesOn else { return }
         guard var current = touch else {
             guard let cell else { return }
             let started = Touch(cell: cell)
@@ -94,6 +137,73 @@ struct BoardView: View {
                 session.tap(current.cell)
             }
         }
+    }
+}
+
+/// Everything drawn for the board. The padding is animated, so the board glides to its new
+/// size when the Lines tool opens room for its tabs.
+private struct BoardLayers: View, @preconcurrency Animatable {
+    let session: GameSession
+    let theme: Theme
+    let size: CGSize
+    var padding: CGFloat
+
+    var animatableData: CGFloat {
+        get { padding }
+        set { padding = newValue }
+    }
+
+    var body: some View {
+        let geometry = session.geometry
+        let fit = geometry.fit(in: size, padding: padding)
+        let highlight = session.hint == nil ? session.highlight : nil
+        ZStack {
+            BoardCanvas(puzzle: session.puzzle, geometry: geometry, fit: fit, theme: theme)
+            if highlight != nil {
+                FocusCanvas(
+                    geometry: geometry, fit: fit, theme: theme, lit: session.highlightCells, bands: session.highlightBands,
+                    rings: chosenCell(highlight), dashed: false, dimming: 0.56)
+            }
+            if let hint = session.hint {
+                FocusCanvas(
+                    geometry: geometry, fit: fit, theme: theme, lit: hint.focus, bands: hint.bands,
+                    rings: hint.targets, dashed: true, dimming: 0.62)
+            }
+            ForEach(0..<geometry.centers.count, id: \.self) { cell in
+                MarkView(
+                    shown: session.shown(cell),
+                    size: fit.scale * 0.62,
+                    delay: session.distanceFromLastQueen(cell) * 0.028,
+                    celebrate: session.solved,
+                    celebrateDelay: Double(geometry.centers[cell].x - geometry.bounds.minX) * 0.05,
+                    backdrop: highlight == nil ? clearing(cell) : nil)
+                    .position(fit.point(geometry.centers[cell]))
+            }
+            if session.linesOn {
+                LineTabs(geometry: geometry, fit: fit, theme: theme, chosen: chosenLines(highlight))
+                    .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func chosenCell(_ highlight: Highlight?) -> Set<Int> {
+        if case .cell(let cell) = highlight { [cell] } else { [] }
+    }
+
+    private func chosenLines(_ highlight: Highlight?) -> Set<UnitRef> {
+        switch highlight {
+        case nil: []
+        case .cell(let cell): Set(session.lines(through: cell))
+        case .line(let unit): [unit]
+        }
+    }
+
+    /// The color a mark clears around itself, in the themes with a texture under the marks.
+    /// None while a hint is showing: the patches would shine through its dimming and bands.
+    private func clearing(_ cell: Int) -> Color? {
+        guard theme.clearsUnderMarks, session.hint == nil else { return nil }
+        return theme.cellFill(session.puzzle.regions[cell]).color
     }
 }
 
@@ -408,39 +518,71 @@ struct BoardCanvas: View {
     }
 }
 
-/// Dims everything a hint is not about and rings the cells it changes.
-private struct HintCanvas: View {
+/// Dims the cells that are not lit, lays a highlighter band along each line and rings the
+/// cells that matter most. Used by hints and by the Lines tool.
+private struct FocusCanvas: View {
     let geometry: BoardGeometry
     let fit: BoardGeometry.Fit
-    let hint: Hint?
     let theme: Theme
+    let lit: Set<Int>
+    /// Each line as its two end cells.
+    let bands: [[Int]]
+    let rings: Set<Int>
+    /// Dashed rings mark cells a hint will change; solid ones the cell the player chose.
+    let dashed: Bool
+    let dimming: Double
 
     var body: some View {
         Canvas { context, _ in
-            guard let hint else { return }
-            for (cell, corners) in geometry.corners.enumerated() where !hint.focus.contains(cell) {
+            for (cell, corners) in geometry.corners.enumerated() where !lit.contains(cell) {
                 var path = Path()
                 path.addLines(corners.map(fit.point))
                 path.closeSubpath()
-                context.fill(path, with: .color(theme.backgroundTop.color.opacity(0.62)))
+                context.fill(path, with: .color(theme.backgroundTop.color.opacity(dimming)))
             }
-            // A highlighter band along each line the hint talks about.
             let highlighter = theme.isLight ? theme.ink.color.opacity(0.22) : Color.white.opacity(0.3)
-            for band in hint.bands where band.count == 2 {
+            for band in bands where band.count == 2 {
                 var path = Path()
                 path.move(to: fit.point(geometry.centers[band[0]]))
                 path.addLine(to: fit.point(geometry.centers[band[1]]))
                 context.stroke(path, with: .color(highlighter), style: StrokeStyle(lineWidth: fit.scale * 0.5, lineCap: .round))
             }
             let ring = theme.isLight ? theme.clash.color : theme.accent.color
-            for cell in hint.targets {
+            for cell in rings {
                 let centre = fit.point(geometry.centers[cell])
                 let radius = fit.scale * 0.36
                 let circle = Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2))
-                context.stroke(circle, with: .color(ring), style: StrokeStyle(lineWidth: max(2, fit.scale * 0.06), dash: [fit.scale * 0.12, fit.scale * 0.09]))
+                context.stroke(circle, with: .color(ring), style: StrokeStyle(
+                    lineWidth: max(2, fit.scale * 0.06), dash: dashed ? [fit.scale * 0.12, fit.scale * 0.09] : []))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: hint)
+    }
+}
+
+/// A small tab just off the rim at each end of every line. Touching near one lights up its line.
+private struct LineTabs: View {
+    let geometry: BoardGeometry
+    let fit: BoardGeometry.Fit
+    let theme: Theme
+    let chosen: Set<UnitRef>
+
+    var body: some View {
+        Canvas { context, _ in
+            // A tab lies along the outer side of its cell, so it is never longer than half of one.
+            let length = min(16, fit.scale * geometry.cornerRadius * 0.6)
+            for end in geometry.lineEnds {
+                let on = chosen.contains(end.unit)
+                let rim = fit.point(end.anchor)
+                let gap: CGFloat = on ? 10 : 9
+                let centre = CGPoint(x: rim.x + end.outward.x * gap, y: rim.y + end.outward.y * gap)
+                let half = (on ? length * 1.15 : length) / 2
+                var path = Path()
+                path.move(to: CGPoint(x: centre.x - end.outward.y * half, y: centre.y + end.outward.x * half))
+                path.addLine(to: CGPoint(x: centre.x + end.outward.y * half, y: centre.y - end.outward.x * half))
+                let color = on ? (theme.isLight ? theme.clash.color : theme.accent.color) : theme.ink.color.opacity(0.42)
+                context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: on ? 5 : 3.5, lineCap: .round))
+            }
+        }
     }
 }
 

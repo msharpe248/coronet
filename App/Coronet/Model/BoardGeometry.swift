@@ -19,6 +19,19 @@ struct BoardGeometry {
     let cornerRadius: CGFloat
     /// Width of one cell.
     let cellWidth: CGFloat
+    /// Both ends of every row, column and diagonal, two per line.
+    let lineEnds: [LineEnd]
+
+    /// One end of a line: the place on the rim where it leaves the board.
+    struct LineEnd {
+        let unit: UnitRef
+        /// The last cell of the line at this end.
+        let cell: Int
+        /// The middle of that cell's outer side.
+        let anchor: CGPoint
+        /// A step of length one that points out of the board along the line.
+        let outward: CGPoint
+    }
 
     init(puzzle: Puzzle) {
         let layout = puzzle.layout
@@ -84,6 +97,30 @@ struct BoardGeometry {
         self.borders = borders
         self.inner = inner
 
+        // A line runs straight, so its two ends are the cells furthest apart along it.
+        var ends: [LineEnd] = []
+        for (family, lineOf) in layout.lineOf.enumerated() {
+            for index in 0..<layout.queenCount {
+                let line = lineOf.indices.filter { lineOf[$0] == index }
+                let x = line.map { centers[$0].x }, y = line.map { centers[$0].y }
+                guard line.count > 1, let minX = x.min(), let maxX = x.max(), let minY = y.min(), let maxY = y.max() else { continue }
+                let wide = (maxX - minX) >= (maxY - minY)
+                let sorted = line.sorted { wide ? centers[$0].x < centers[$1].x : centers[$0].y < centers[$1].y }
+                let first = centers[sorted.first!], last = centers[sorted.last!]
+                let length = hypot(last.x - first.x, last.y - first.y)
+                let step = CGPoint(x: (last.x - first.x) / length, y: (last.y - first.y) / length)
+                for (cell, sign) in [(sorted.first!, CGFloat(-1)), (sorted.last!, CGFloat(1))] {
+                    let outward = CGPoint(x: step.x * sign, y: step.y * sign)
+                    let centre = centers[cell]
+                    ends.append(LineEnd(
+                        unit: UnitRef(family: family, index: index), cell: cell,
+                        anchor: CGPoint(x: centre.x + outward.x * cellWidth / 2, y: centre.y + outward.y * cellWidth / 2),
+                        outward: outward))
+                }
+            }
+        }
+        lineEnds = ends
+
         let xs = corners.flatMap { $0.map(\.x) }, ys = corners.flatMap { $0.map(\.y) }
         bounds = CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
     }
@@ -122,5 +159,34 @@ struct BoardGeometry {
             }
         }
         return bestDistance <= cornerRadius ? best : nil
+    }
+
+    /// The cell a point is truly inside. `cell(at:)` is more forgiving and also takes a
+    /// touch just off the rim, which here has to count as the edge of the board.
+    func cell(containing point: CGPoint) -> Int? {
+        guard let cell = cell(at: point) else { return nil }
+        let polygon = corners[cell]
+        var inside = false
+        for i in polygon.indices {
+            let a = polygon[i], b = polygon[(i + 1) % polygon.count]
+            if (a.y > point.y) != (b.y > point.y), point.x < a.x + (point.y - a.y) / (b.y - a.y) * (b.x - a.x) {
+                inside.toggle()
+            }
+        }
+        return inside ? cell : nil
+    }
+
+    /// The line end closest to a point off the board, if one is within reach.
+    func lineEnd(near point: CGPoint, reach: CGFloat = 1.5) -> LineEnd? {
+        let nearest = lineEnds.min {
+            hypot($0.anchor.x - point.x, $0.anchor.y - point.y) < hypot($1.anchor.x - point.x, $1.anchor.y - point.y)
+        }
+        guard let nearest, hypot(nearest.anchor.x - point.x, nearest.anchor.y - point.y) <= reach else { return nil }
+        return nearest
+    }
+
+    /// The two end cells of a line.
+    func ends(of unit: UnitRef) -> [Int] {
+        lineEnds.filter { $0.unit == unit }.map(\.cell)
     }
 }

@@ -37,7 +37,7 @@ struct GameView: View {
                                 controls(session)
                                 Spacer()
                             }
-                            .frame(width: 300)
+                            .frame(width: 330)
                         }
                         .padding(24)
                     } else {
@@ -111,34 +111,22 @@ struct GameView: View {
 
     // MARK: Pieces
 
-    /// A fixed-height slot under the board, so the board never jumps when a hint appears.
+    /// A slot under the board with a minimum height, so the board does not jump when a short
+    /// hint appears.
     @ViewBuilder private func messageArea(_ session: GameSession) -> some View {
         ZStack {
             if let hint = session.hint {
-                HStack(alignment: .center, spacing: 10) {
-                    Text(hint.message)
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Apply") {
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.62)) { session.applyHint() }
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(theme.accentInk.color)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(theme.accent.color))
-                    .buttonStyle(.plain)
-                    Button("Dismiss hint", systemImage: "xmark") { session.hint = nil }
-                        .labelStyle(.iconOnly)
-                        .font(.footnote.weight(.bold))
-                        .buttonStyle(.plain)
-                        .opacity(0.6)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .themedCard()
-                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                hintCard(hint, session)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .themedCard()
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            } else if session.linesOn {
+                Text("\(touchWord) a cell to light up its lines and region, or the edge of the board for a single line.")
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(0.7)
             } else if !session.solved {
                 Text("\(session.queenCount) of \(session.queensNeeded) queens")
                     .font(.footnote)
@@ -147,6 +135,65 @@ struct GameView: View {
         }
         .frame(maxWidth: 560, minHeight: 78)
         .animation(.easeOut(duration: 0.18), value: session.hint)
+        .animation(.easeOut(duration: 0.18), value: session.linesOn)
+    }
+
+    #if os(macOS)
+    private let touchWord = "Click"
+    #else
+    private let touchWord = "Touch"
+    #endif
+
+    /// A hint with one thing to do keeps its button beside the text. With more, the buttons
+    /// go on a row of their own under it.
+    @ViewBuilder private func hintCard(_ hint: Hint, _ session: GameSession) -> some View {
+        let message = Text(hint.message)
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        let dismiss = Button("Dismiss hint", systemImage: "xmark") { session.hint = nil }
+            .labelStyle(.iconOnly)
+            .font(.footnote.weight(.bold))
+            .buttonStyle(.plain)
+            .opacity(0.6)
+        if hint.choices.count == 1, let choice = hint.choices.first {
+            HStack(alignment: .center, spacing: 10) {
+                message
+                choiceButton(choice, session, prominent: true)
+                dismiss
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 10) {
+                    message
+                    dismiss
+                }
+                HStack(spacing: 8) {
+                    ForEach(Array(hint.choices.enumerated()), id: \.offset) { index, choice in
+                        choiceButton(choice, session, prominent: index == 0)
+                    }
+                }
+            }
+        }
+    }
+
+    private func choiceButton(_ choice: Hint.Choice, _ session: GameSession, prominent: Bool) -> some View {
+        Button(choice.title) {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.62)) { session.apply(choice.action) }
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(prominent ? theme.accentInk.color : theme.ink.color)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background {
+            if prominent {
+                Capsule().fill(theme.accent.color)
+            } else {
+                Capsule().strokeBorder(theme.ink.color.opacity(0.45), lineWidth: 1.2)
+            }
+        }
+        .contentShape(Capsule())
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder private func controls(_ session: GameSession) -> some View {
@@ -154,26 +201,30 @@ struct GameView: View {
             solvedPanel(session)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {
-            HStack {
-                Spacer()
+            HStack(spacing: 0) {
+                Spacer(minLength: 2)
                 ToolButton(title: "Undo", symbol: "arrow.uturn.backward") {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.7)) { session.undo() }
                 }
                 .opacity(session.canUndo ? 1 : 0.45)
-                Spacer()
+                Spacer(minLength: 2)
                 ToolButton(title: "Reset", symbol: "eraser") {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.7)) { session.reset() }
                 }
                 .opacity(session.canReset ? 1 : 0.45)
-                Spacer()
+                Spacer(minLength: 2)
                 ToolButton(title: "Hint", symbol: "lightbulb") {
                     session.requestHint()
                 }
-                Spacer()
+                Spacer(minLength: 2)
+                ToolButton(title: "Lines", symbol: "scope", isOn: session.linesOn) {
+                    session.setLines(!session.linesOn)
+                }
+                Spacer(minLength: 2)
                 ToolButton(title: "Auto-cross", symbol: "circle.grid.cross", isOn: autoCross) {
                     autoCross.toggle()
                 }
-                Spacer()
+                Spacer(minLength: 2)
             }
             .frame(maxWidth: 420)
         }
@@ -221,8 +272,26 @@ struct GameView: View {
         if defaults.double(forKey: "debugElapsed") > 0 {
             session?.elapsed = defaults.double(forKey: "debugElapsed")
         }
+        // Taps the listed cells in order, so the moves are in the undo history.
+        if let taps = defaults.string(forKey: "debugTaps") {
+            taps.split(separator: ",").compactMap { Int($0) }.forEach { session?.tap($0) }
+        }
         if defaults.bool(forKey: "debugHint") {
             session?.requestHint()
+        }
+        // Presses a button of the hint, counted from 1.
+        if let choices = session?.hint?.choices, choices.indices.contains(defaults.integer(forKey: "debugChoice") - 1) {
+            session?.apply(choices[defaults.integer(forKey: "debugChoice") - 1].action)
+        }
+        // "on", "cell:12" or "line:0:3" (family, then index).
+        if let lines = defaults.string(forKey: "debugLines") {
+            let parts = lines.split(separator: ":").map(String.init)
+            let numbers = parts.dropFirst().compactMap { Int($0) }
+            switch (parts.first, numbers.count) {
+            case ("cell", 1): session?.debugLines(.cell(numbers[0]))
+            case ("line", 2): session?.debugLines(.line(UnitRef(family: numbers[0], index: numbers[1])))
+            default: session?.debugLines(nil)
+            }
         }
         #endif
     }

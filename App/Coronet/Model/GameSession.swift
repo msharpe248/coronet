@@ -11,12 +11,28 @@ enum Shown: Equatable {
     case none, cross, dot, queen, clash
 }
 
+/// What the Lines tool lights up.
+enum Highlight: Equatable {
+    /// Everything a queen in this cell would rule out: its lines, its region and the cells around it.
+    case cell(Int)
+    /// One row, column or diagonal.
+    case line(UnitRef)
+}
+
 /// A hint: one deduction, the cells it is about, and what it lets the player do.
 struct Hint: Equatable {
     enum Action: Equatable {
         case place(Int)
         case cross([Int])
         case clear(Int)
+        /// Take back this many moves, which ends just before the queen in the cell went down.
+        case rewind(cell: Int, moves: Int)
+    }
+
+    /// One button on the hint.
+    struct Choice: Equatable {
+        let title: String
+        let action: Action
     }
 
     let message: String
@@ -27,7 +43,14 @@ struct Hint: Equatable {
     var bands: [[Int]] = []
     /// The cells the hint changes.
     let targets: Set<Int>
-    let action: Action
+    /// What the player can do about it. Most hints offer one thing.
+    let choices: [Choice]
+}
+
+extension Hint {
+    init(message: String, focus: Set<Int>, bands: [[Int]] = [], targets: Set<Int>, action: Action) {
+        self.init(message: message, focus: focus, bands: bands, targets: targets, choices: [Choice(title: "Apply", action: action)])
+    }
 }
 
 /// One level being played.
@@ -53,6 +76,9 @@ final class GameSession {
 
     var autoCross: Bool
     var hint: Hint?
+    /// True while the Lines tool is on. Touches then light up lines instead of marking cells.
+    private(set) var linesOn = false
+    var highlight: Highlight?
     var elapsed: TimeInterval
 
     init?(packID: String, level: Level, record: LevelRecord, autoCross: Bool) {
@@ -191,16 +217,60 @@ final class GameSession {
         solved = queens == queensNeeded && !clash
     }
 
+    // MARK: Lines
+
+    /// Turns the Lines tool on or off. It and a hint are never on the board together.
+    func setLines(_ on: Bool) {
+        linesOn = on && !solved
+        highlight = nil
+        if linesOn {
+            hint = nil
+        }
+    }
+
+    /// The cells the highlight leaves lit; the rest of the board is dimmed.
+    var highlightCells: Set<Int> {
+        switch highlight {
+        case nil: []
+        case .cell(let cell): Set(peers[cell]).union([cell])
+        case .line(let unit): Set(puzzle.cells(in: unit))
+        }
+    }
+
+    /// The lines of the highlight, each as its two end cells.
+    var highlightBands: [[Int]] {
+        switch highlight {
+        case nil: []
+        case .cell(let cell): lines(through: cell).map { geometry.ends(of: $0) }
+        case .line(let unit): [geometry.ends(of: unit)]
+        }
+    }
+
+    func lines(through cell: Int) -> [UnitRef] {
+        puzzle.layout.lineOf.enumerated().map { UnitRef(family: $0.offset, index: $0.element[cell]) }
+    }
+
     // MARK: Hints
 
     /// Finds the easiest next deduction from what is on the board, or points out a mistake first.
     func requestHint() {
         guard !solved else { return }
+        setLines(false)
         hintsUsed += 1
         let queens = marks.indices.filter { marks[$0] == .queen }
         let crossed = marks.indices.filter { marks[$0] == .cross }
-        if let wrong = queens.first(where: { !solution.contains($0) }) {
-            hint = Hint(message: "This queen cannot stay here.", focus: [wrong], targets: [wrong], action: .clear(wrong))
+        // With several wrong queens, start with the oldest: the later ones may follow from it.
+        let wrongQueens = queens.filter { !solution.contains($0) }
+        if let wrong = wrongQueens.max(by: { (movesSincePlaced($0) ?? .max) < (movesSincePlaced($1) ?? .max) }) {
+            var message = "This queen cannot stay here."
+            var choices = [Hint.Choice(title: "Remove", action: .clear(wrong))]
+            if let moves = movesSincePlaced(wrong) {
+                message += " Remove it, or go back to before you placed it."
+                choices.append(Hint.Choice(
+                    title: moves == 1 ? "Go back 1 move" : "Go back \(moves) moves",
+                    action: .rewind(cell: wrong, moves: moves)))
+            }
+            hint = Hint(message: message, focus: [wrong], targets: [wrong], choices: choices)
             return
         }
         if let wrong = crossed.first(where: { solution.contains($0) }) {
@@ -214,12 +284,42 @@ final class GameSession {
         hint = describe(step)
     }
 
-    func applyHint() {
-        guard let hint else { return }
-        switch hint.action {
+    /// Does what one of the hint's buttons offers.
+    func apply(_ action: Hint.Action) {
+        guard hint?.choices.contains(where: { $0.action == action }) == true else { return }
+        switch action {
         case .place(let cell): commit([(cell, .queen)])
         case .cross(let cells): commit(cells.filter { marks[$0] == .empty }.map { ($0, Mark.cross) })
         case .clear(let cell): commit([(cell, .empty)])
+        case .rewind(let cell, let moves): rewind(moves, to: cell)
+        }
+    }
+
+    /// How many moves ago the queen in a cell went down, counting that move. Nil when the
+    /// move is older than the undo history, as after leaving the puzzle and coming back.
+    private func movesSincePlaced(_ cell: Int) -> Int? {
+        // Every move on record changed the cells it lists, so the last one to list this cell
+        // is the one that left the queen there.
+        guard let index = undoStack.lastIndex(where: { $0.contains { $0.cell == cell } }) else { return nil }
+        return undoStack.count - index
+    }
+
+    /// Puts the board back as it was before the last `moves` moves. That is one move of its
+    /// own, so Undo brings the later work back. If the cell is then left with the cross that
+    /// was under its queen, offers to clear that too.
+    private func rewind(_ moves: Int, to cell: Int) {
+        guard moves <= undoStack.count else { return }
+        var earlier = marks
+        for changes in undoStack.suffix(moves).reversed() {
+            for change in changes.reversed() {
+                earlier[change.cell] = change.was
+            }
+        }
+        commit(marks.indices.filter { marks[$0] != earlier[$0] }.map { (cell: $0, to: earlier[$0]) })
+        if marks[cell] == .cross {
+            hint = Hint(
+                message: "You are back to before the queen. The cross that was under it is still here.",
+                focus: [cell], targets: [cell], choices: [Hint.Choice(title: "Clear the cross", action: .clear(cell))])
         }
     }
 
@@ -230,15 +330,7 @@ final class GameSession {
         }
         /// The two end cells of each line among the units.
         func bands(_ units: [UnitRef]) -> [[Int]] {
-            units.filter { !isRegion($0) }.map { unit in
-                let line = puzzle.cells(in: unit)
-                let x = line.map { geometry.centers[$0].x }, y = line.map { geometry.centers[$0].y }
-                let spread = (x.max()! - x.min()!) >= (y.max()! - y.min()!)
-                let sorted = line.sorted {
-                    spread ? geometry.centers[$0].x < geometry.centers[$1].x : geometry.centers[$0].y < geometry.centers[$1].y
-                }
-                return [sorted.first!, sorted.last!]
-            }
+            units.filter { !isRegion($0) }.map { geometry.ends(of: $0) }
         }
         /// "region", "marked row", "3 marked lines" and so on.
         func name(_ units: [UnitRef]) -> String {
@@ -289,6 +381,12 @@ final class GameSession {
     var savedMarks: [UInt8] { marks.map(\.rawValue) }
 
     #if DEBUG
+    /// Shows a highlight as the Lines tool would, for screenshots.
+    func debugLines(_ highlight: Highlight?) {
+        setLines(true)
+        self.highlight = highlight
+    }
+
     /// Crosses out the given cells, to reproduce a position.
     func debugCross(_ cells: [Int]) {
         commit(cells.filter { marks.indices.contains($0) }.map { (cell: $0, to: Mark.cross) })

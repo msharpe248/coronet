@@ -58,7 +58,8 @@ struct RulesView: View {
                     section("The tools") {
                         bullet("arrow.uturn.backward", "Undo takes back your last move.")
                         bullet("eraser", "Reset clears the board. Undo brings it back.")
-                        bullet("lightbulb", "Hint shows the next step and explains it. If something on the board is wrong, it points that out first.")
+                        bullet("lightbulb", "Hint shows the next step and explains it. If something on the board is wrong, it points that out first, and for a wrong queen it can take you back to before you placed it.")
+                        bullet("scope", "Lines lights up what a cell shares with the rest of the board: \(tap.lowercased()) a cell for its lines and region, or the edge of the board for a single line. Turn it off to go on marking.")
                         bullet("circle.grid.cross", "Auto-cross marks the cells each queen rules out with a dot, and removes the dots when the queen is removed.")
                     }
 
