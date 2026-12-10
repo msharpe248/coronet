@@ -7,8 +7,9 @@ enum Mark: UInt8, Codable {
 }
 
 /// What a cell shows. A dot is an automatic cross: the cell is ruled out by a queen on the board.
+/// A clash is a queen that breaks a rule; a wrong queen breaks none yet but is not in the solution.
 enum Shown: Equatable {
-    case none, cross, dot, queen, clash
+    case none, cross, dot, queen, clash, wrong
 }
 
 /// What the Lines tool lights up.
@@ -25,8 +26,9 @@ struct Hint: Equatable {
         case place(Int)
         case cross([Int])
         case clear(Int)
-        /// Take back this many moves, which ends just before the queen in the cell went down.
-        case rewind(cell: Int, moves: Int)
+        /// Take back this many moves. If that uncovers a cross under the queen that stood in
+        /// `cell`, the hint goes on to offer clearing it.
+        case rewind(moves: Int, cell: Int?)
     }
 
     /// One button on the hint.
@@ -75,18 +77,21 @@ final class GameSession {
     private var stroke: (erasing: Bool, changes: [(cell: Int, was: Mark)])?
 
     var autoCross: Bool
+    /// Shows a queen that is not in the solution in red as soon as it is placed.
+    var showMistakes: Bool
     var hint: Hint?
     /// True while the Lines tool is on. Touches then light up lines instead of marking cells.
     private(set) var linesOn = false
     var highlight: Highlight?
     var elapsed: TimeInterval
 
-    init?(packID: String, level: Level, record: LevelRecord, autoCross: Bool) {
+    init?(packID: String, level: Level, record: LevelRecord, autoCross: Bool, showMistakes: Bool = false) {
         guard let puzzle = level.puzzle else { return nil }
         self.packID = packID
         self.level = level
         self.puzzle = puzzle
         self.autoCross = autoCross
+        self.showMistakes = showMistakes
         geometry = BoardGeometry(puzzle: puzzle)
         peers = puzzle.peers()
         solution = Set(level.solutionCells(in: puzzle.layout))
@@ -112,7 +117,9 @@ final class GameSession {
 
     func shown(_ cell: Int) -> Shown {
         switch marks[cell] {
-        case .queen: return attackers[cell] > 0 ? .clash : .queen
+        case .queen:
+            if attackers[cell] > 0 { return .clash }
+            return showMistakes && !solution.contains(cell) ? .wrong : .queen
         case .cross: return .cross
         // While a hint is showing, cells ruled out by queens are always marked, because the
         // hint talks about the cells that are still open.
@@ -264,17 +271,24 @@ final class GameSession {
         if let wrong = wrongQueens.max(by: { (movesSincePlaced($0) ?? .max) < (movesSincePlaced($1) ?? .max) }) {
             var message = "This queen cannot stay here."
             var choices = [Hint.Choice(title: "Remove", action: .clear(wrong))]
-            if let moves = movesSincePlaced(wrong) {
+            if let moves = movesSinceCorrect() {
+                message += " Remove it, or go back to when the board was last right."
+                choices.append(goBack(moves, cell: wrong))
+            } else if let moves = movesSincePlaced(wrong) {
                 message += " Remove it, or go back to before you placed it."
-                choices.append(Hint.Choice(
-                    title: moves == 1 ? "Go back 1 move" : "Go back \(moves) moves",
-                    action: .rewind(cell: wrong, moves: moves)))
+                choices.append(goBack(moves, cell: wrong))
             }
             hint = Hint(message: message, focus: [wrong], targets: [wrong], choices: choices)
             return
         }
         if let wrong = crossed.first(where: { solution.contains($0) }) {
-            hint = Hint(message: "This cross is a mistake. The cell is still possible.", focus: [wrong], targets: [wrong], action: .clear(wrong))
+            var message = "This cross is a mistake. The cell is still possible."
+            var choices = [Hint.Choice(title: "Clear", action: .clear(wrong))]
+            if let moves = movesSinceCorrect() {
+                message += " Clear it, or go back to when the board was last right."
+                choices.append(goBack(moves, cell: nil))
+            }
+            hint = Hint(message: message, focus: [wrong], targets: [wrong], choices: choices)
             return
         }
         guard let step = PuzzleSolver.nextStep(puzzle, queens: queens, crossed: crossed) else {
@@ -291,7 +305,7 @@ final class GameSession {
         case .place(let cell): commit([(cell, .queen)])
         case .cross(let cells): commit(cells.filter { marks[$0] == .empty }.map { ($0, Mark.cross) })
         case .clear(let cell): commit([(cell, .empty)])
-        case .rewind(let cell, let moves): rewind(moves, to: cell)
+        case .rewind(let moves, let cell): rewind(moves, uncovering: cell)
         }
     }
 
@@ -304,19 +318,57 @@ final class GameSession {
         return undoStack.count - index
     }
 
-    /// Puts the board back as it was before the last `moves` moves. That is one move of its
-    /// own, so Undo brings the later work back. If the cell is then left with the cross that
-    /// was under its queen, offers to clear that too.
-    private func rewind(_ moves: Int, to cell: Int) {
-        guard moves <= undoStack.count else { return }
+    private func goBack(_ moves: Int, cell: Int?) -> Hint.Choice {
+        Hint.Choice(title: moves == 1 ? "Go back 1 move" : "Go back \(moves) moves", action: .rewind(moves: moves, cell: cell))
+    }
+
+    /// True when nothing in the marks contradicts the solution: every queen belongs, and no
+    /// cross sits where a queen has to go.
+    private func isCorrect(_ marks: [Mark]) -> Bool {
+        marks.indices.allSatisfy { cell in
+            switch marks[cell] {
+            case .empty: true
+            case .cross: !solution.contains(cell)
+            case .queen: solution.contains(cell)
+            }
+        }
+    }
+
+    /// The board as it was before the last `moves` moves.
+    private func marks(before moves: Int) -> [Mark] {
         var earlier = marks
         for changes in undoStack.suffix(moves).reversed() {
             for change in changes.reversed() {
                 earlier[change.cell] = change.was
             }
         }
+        return earlier
+    }
+
+    /// The fewest moves to take back for the board to hold no mistake. Nil when the board is
+    /// right already, or was wrong for as long as the undo history goes back.
+    private func movesSinceCorrect() -> Int? {
+        guard !isCorrect(marks) else { return nil }
+        var earlier = marks
+        for (taken, changes) in undoStack.reversed().enumerated() {
+            for change in changes.reversed() {
+                earlier[change.cell] = change.was
+            }
+            if isCorrect(earlier) {
+                return taken + 1
+            }
+        }
+        return nil
+    }
+
+    /// Puts the board back as it was before the last `moves` moves. That is one move of its
+    /// own, so Undo brings the later work back. If a queen's cell is then left with the cross
+    /// that was under the queen, offers to clear that too.
+    private func rewind(_ moves: Int, uncovering cell: Int?) {
+        guard moves <= undoStack.count else { return }
+        let earlier = marks(before: moves)
         commit(marks.indices.filter { marks[$0] != earlier[$0] }.map { (cell: $0, to: earlier[$0]) })
-        if marks[cell] == .cross {
+        if let cell, marks[cell] == .cross {
             hint = Hint(
                 message: "You are back to before the queen. The cross that was under it is still here.",
                 focus: [cell], targets: [cell], choices: [Hint.Choice(title: "Clear the cross", action: .clear(cell))])

@@ -236,7 +236,7 @@ struct MarkView: View {
                     .frame(width: size * 0.2, height: size * 0.2)
                     .background(clearing(size * 0.3))
                     .transition(.scale(scale: 0.1).combined(with: .opacity))
-            case .queen, .clash:
+            case .queen, .clash, .wrong:
                 crown
                     .background(clearing(size * 0.66))
                     .transition(.scale(scale: 0.2).combined(with: .opacity))
@@ -261,11 +261,14 @@ struct MarkView: View {
     }
 
     @ViewBuilder private var crown: some View {
-        let clash = shown == .clash
+        // A wrong queen is drawn like a clashing one, but its ring is broken: nothing on the
+        // board contradicts it yet.
+        let clash = shown == .clash || shown == .wrong
         ZStack {
             if clash {
                 Circle()
-                    .strokeBorder(theme.clash.color, lineWidth: max(1.5, size * 0.06))
+                    .strokeBorder(theme.clash.color, style: StrokeStyle(
+                        lineWidth: max(1.5, size * 0.06), dash: shown == .wrong ? [size * 0.13, size * 0.1] : []))
                     .frame(width: size * 1.05, height: size * 1.05)
             }
             Group {

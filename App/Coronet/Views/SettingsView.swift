@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage("themeID") private var themeID = Theme.paper.id
     @State private var sample: ThemeSample?
     @AppStorage("autoCross") private var autoCross = true
+    @AppStorage("showMistakes") private var showMistakes = false
     @AppStorage("showTimer") private var showTimer = true
 
     var body: some View {
@@ -48,6 +49,16 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Auto-cross")
                                 Text("Placing a queen marks the cells it rules out. Removing it clears them again.")
+                                    .font(.caption)
+                                    .opacity(0.7)
+                            }
+                        }
+                        .padding(14)
+                        Divider().overlay(theme.ink.color.opacity(0.2))
+                        Toggle(isOn: $showMistakes) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Show wrong queens")
+                                Text("A queen in the wrong cell turns red as soon as you place it.")
                                     .font(.caption)
                                     .opacity(0.7)
                             }

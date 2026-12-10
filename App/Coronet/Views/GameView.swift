@@ -16,6 +16,7 @@ struct GameView: View {
 
     @AppStorage("autoCross") private var autoCross = true
     @AppStorage("showTimer") private var showTimer = true
+    @AppStorage("showMistakes") private var showMistakes = false
     @State private var session: GameSession?
     @State private var showRules = false
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -106,6 +107,9 @@ struct GameView: View {
         }
         .onChange(of: autoCross) { _, value in
             withAnimation { session?.autoCross = value }
+        }
+        .onChange(of: showMistakes) { _, value in
+            withAnimation { session?.showMistakes = value }
         }
     }
 
@@ -260,7 +264,7 @@ struct GameView: View {
         guard session == nil, let shelf, shelf.pack.levels.indices.contains(index) else { return }
         let level = shelf.pack.levels[index]
         let record = progress.record(pack: packID, level: level.id)
-        session = GameSession(packID: packID, level: level, record: record, autoCross: autoCross)
+        session = GameSession(packID: packID, level: level, record: record, autoCross: autoCross, showMistakes: showMistakes)
         #if DEBUG
         let defaults = UserDefaults.standard
         if defaults.integer(forKey: "debugQueens") > 0 {
