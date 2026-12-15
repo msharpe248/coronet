@@ -26,6 +26,9 @@ struct Hint: Equatable {
         case place(Int)
         case cross([Int])
         case clear(Int)
+        case clearAll([Int])
+        /// Show which marks are wrong, after Check has said that some are.
+        case reveal
         /// Take back this many moves. If that uncovers a cross under the queen that stood in
         /// `cell`, the hint goes on to offer clearing it.
         case rewind(moves: Int, cell: Int?)
@@ -47,11 +50,15 @@ struct Hint: Equatable {
     let targets: Set<Int>
     /// What the player can do about it. Most hints offer one thing.
     let choices: [Choice]
+    /// True for a deduction. It talks about the cells still open, so the cells the queens rule
+    /// out are marked while it shows, even with Auto-cross off.
+    var showsOpenCells = false
 }
 
 extension Hint {
     init(message: String, focus: Set<Int>, bands: [[Int]] = [], targets: Set<Int>, action: Action) {
         self.init(message: message, focus: focus, bands: bands, targets: targets, choices: [Choice(title: "Apply", action: action)])
+        showsOpenCells = true
     }
 }
 
@@ -121,9 +128,7 @@ final class GameSession {
             if attackers[cell] > 0 { return .clash }
             return showMistakes && !solution.contains(cell) ? .wrong : .queen
         case .cross: return .cross
-        // While a hint is showing, cells ruled out by queens are always marked, because the
-        // hint talks about the cells that are still open.
-        case .empty: return (autoCross || hint != nil) && attackers[cell] > 0 ? .dot : .none
+        case .empty: return (autoCross || hint?.showsOpenCells == true) && attackers[cell] > 0 ? .dot : .none
         }
     }
 
@@ -257,6 +262,52 @@ final class GameSession {
         puzzle.layout.lineOf.enumerated().map { UnitRef(family: $0.offset, index: $0.element[cell]) }
     }
 
+    // MARK: Check
+
+    /// Says whether anything on the board is wrong, without saying what. Finding out what is
+    /// a second step, so a player who only wants to know can go and look for it.
+    func check() {
+        guard !solved else { return }
+        setLines(false)
+        let wrong = mistakes
+        guard !wrong.isEmpty else {
+            hint = Hint(message: "Everything on the board is right so far.", focus: [], targets: [], choices: [])
+            return
+        }
+        hint = Hint(
+            message: wrong.count == 1 ? "1 mark on the board is wrong." : "\(wrong.count) marks on the board are wrong.",
+            focus: [], targets: [],
+            choices: [Hint.Choice(title: wrong.count == 1 ? "Show it" : "Show them", action: .reveal)] + goBackToCorrect())
+    }
+
+    /// Every queen that does not belong and every cross where a queen has to go.
+    private var mistakes: [Int] {
+        marks.indices.filter { cell in
+            switch marks[cell] {
+            case .empty: false
+            case .cross: solution.contains(cell)
+            case .queen: !solution.contains(cell)
+            }
+        }
+    }
+
+    private func reveal() {
+        let wrong = mistakes
+        guard !wrong.isEmpty else { return }
+        let one = wrong.count == 1
+        let noun = wrong.allSatisfy { marks[$0] == .queen } ? (one ? "queen is" : "queens are")
+            : wrong.allSatisfy { marks[$0] == .cross } ? (one ? "cross is" : "crosses are")
+            : "marks are"
+        hint = Hint(
+            message: "The circled \(noun) wrong.", focus: Set(wrong), targets: Set(wrong),
+            choices: [Hint.Choice(title: one ? "Clear it" : "Clear them", action: .clearAll(wrong))] + goBackToCorrect())
+    }
+
+    /// The button that goes back to the last right board, when the undo history reaches one.
+    private func goBackToCorrect() -> [Hint.Choice] {
+        movesSinceCorrect().map { [goBack($0, cell: nil)] } ?? []
+    }
+
     // MARK: Hints
 
     /// Finds the easiest next deduction from what is on the board, or points out a mistake first.
@@ -305,6 +356,8 @@ final class GameSession {
         case .place(let cell): commit([(cell, .queen)])
         case .cross(let cells): commit(cells.filter { marks[$0] == .empty }.map { ($0, Mark.cross) })
         case .clear(let cell): commit([(cell, .empty)])
+        case .clearAll(let cells): commit(cells.map { ($0, Mark.empty) })
+        case .reveal: reveal()
         case .rewind(let moves, let cell): rewind(moves, uncovering: cell)
         }
     }

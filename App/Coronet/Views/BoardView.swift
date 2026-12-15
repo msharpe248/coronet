@@ -164,7 +164,8 @@ private struct BoardLayers: View, @preconcurrency Animatable {
                     geometry: geometry, fit: fit, theme: theme, lit: session.highlightCells, bands: session.highlightBands,
                     rings: chosenCell(highlight), dashed: false, dimming: 0.56)
             }
-            if let hint = session.hint {
+            // A hint about no cell in particular, like Check's verdict, leaves the board as it is.
+            if let hint = session.hint, !hint.focus.isEmpty {
                 FocusCanvas(
                     geometry: geometry, fit: fit, theme: theme, lit: hint.focus, bands: hint.bands,
                     rings: hint.targets, dashed: true, dimming: 0.62)
@@ -202,7 +203,7 @@ private struct BoardLayers: View, @preconcurrency Animatable {
     /// The color a mark clears around itself, in the themes with a texture under the marks.
     /// None while a hint is showing: the patches would shine through its dimming and bands.
     private func clearing(_ cell: Int) -> Color? {
-        guard theme.clearsUnderMarks, session.hint == nil else { return nil }
+        guard theme.clearsUnderMarks, session.hint?.focus.isEmpty ?? true else { return nil }
         return theme.cellFill(session.puzzle.regions[cell]).color
     }
 }

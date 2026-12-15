@@ -53,6 +53,7 @@ struct RulesView: View {
                         bullet("hand.draw", "Drag across cells to cross out several at once.")
                         bullet("hand.tap.fill", "Press and hold to place a queen straight away.")
                         bullet("exclamationmark.circle", "Queens that break a rule turn red.")
+                        bullet("circle.grid.cross", "Auto-cross marks the cells each queen rules out with a dot, and removes the dots when the queen is removed. You can turn it off in Settings.")
                     }
 
                     section("The tools") {
@@ -60,7 +61,7 @@ struct RulesView: View {
                         bullet("eraser", "Reset clears the board. Undo brings it back.")
                         bullet("lightbulb", "Hint shows the next step and explains it. If something on the board is wrong, it points that out first and can take you back to when the board was last right.")
                         bullet("scope", "Lines lights up what a cell shares with the rest of the board: \(tap.lowercased()) a cell for its lines and region, or the edge of the board for a single line. Turn it off to go on marking.")
-                        bullet("circle.grid.cross", "Auto-cross marks the cells each queen rules out with a dot, and removes the dots when the queen is removed.")
+                        bullet("checkmark.circle", "Check tells you whether everything on the board is right so far, without giving the next step away. If something is wrong, it can show you what, or take you back to when the board was last right.")
                     }
 
                     section("No guessing") {

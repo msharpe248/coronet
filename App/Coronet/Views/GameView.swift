@@ -2,7 +2,7 @@ import SwiftUI
 import Combine
 import PuzzleCore
 
-/// One puzzle: the board, a line of status or a hint, and three controls.
+/// One puzzle: the board, a line of status or a hint, and a row of tools.
 struct GameView: View {
     @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var scenePhase
@@ -160,10 +160,12 @@ struct GameView: View {
             .font(.footnote.weight(.bold))
             .buttonStyle(.plain)
             .opacity(0.6)
-        if hint.choices.count == 1, let choice = hint.choices.first {
+        if hint.choices.count <= 1 {
             HStack(alignment: .center, spacing: 10) {
                 message
-                choiceButton(choice, session, prominent: true)
+                if let choice = hint.choices.first {
+                    choiceButton(choice, session, prominent: true)
+                }
                 dismiss
             }
         } else {
@@ -225,8 +227,8 @@ struct GameView: View {
                     session.setLines(!session.linesOn)
                 }
                 Spacer(minLength: 2)
-                ToolButton(title: "Auto-cross", symbol: "circle.grid.cross", isOn: autoCross) {
-                    autoCross.toggle()
+                ToolButton(title: "Check", symbol: "checkmark.circle") {
+                    session.check()
                 }
                 Spacer(minLength: 2)
             }
@@ -283,9 +285,15 @@ struct GameView: View {
         if defaults.bool(forKey: "debugHint") {
             session?.requestHint()
         }
-        // Presses a button of the hint, counted from 1.
-        if let choices = session?.hint?.choices, choices.indices.contains(defaults.integer(forKey: "debugChoice") - 1) {
-            session?.apply(choices[defaults.integer(forKey: "debugChoice") - 1].action)
+        if defaults.bool(forKey: "debugCheck") {
+            session?.check()
+        }
+        // Presses buttons of the hint, counted from 1: "2", or "1,1" for one and then one of
+        // what that leads to.
+        for press in (defaults.string(forKey: "debugChoice") ?? "").split(separator: ",").compactMap({ Int($0) }) {
+            if let choices = session?.hint?.choices, choices.indices.contains(press - 1) {
+                session?.apply(choices[press - 1].action)
+            }
         }
         // "on", "cell:12" or "line:0:3" (family, then index).
         if let lines = defaults.string(forKey: "debugLines") {
