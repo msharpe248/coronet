@@ -44,6 +44,8 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .center)
 
                     Text("Play").font(.headline).padding(.top, 4)
+                    // Each row takes the full width. On the Mac a toggle is a checkbox only as wide
+                    // as its label, and the stack would center the short ones.
                     VStack(spacing: 0) {
                         Toggle(isOn: $autoCross) {
                             VStack(alignment: .leading, spacing: 2) {
@@ -53,6 +55,7 @@ struct SettingsView: View {
                                     .opacity(0.7)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
                         Divider().overlay(theme.ink.color.opacity(0.2))
                         Toggle(isOn: $showMistakes) {
@@ -63,9 +66,11 @@ struct SettingsView: View {
                                     .opacity(0.7)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
                         Divider().overlay(theme.ink.color.opacity(0.2))
                         Toggle("Show the timer", isOn: $showTimer)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14)
                     }
                     .tint(theme.style == .paper ? RGB(0x6E8B5B).color : theme.accent.color)
