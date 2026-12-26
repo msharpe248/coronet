@@ -48,9 +48,22 @@ struct AnimalQueen: View {
     var alarm: Color?
     var llama = Llama.chosen
 
+    /// How much larger the canvas is than the view. A canvas cuts off whatever leaves it, and
+    /// outlines, feet and crowns reach a little past the grid.
+    private static let room: CGFloat = 1.4
+
     var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            drawing
+                .frame(width: side * Self.room, height: side * Self.room)
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+    }
+
+    private var drawing: some View {
         Canvas { context, size in
-            let unit = min(size.width, size.height) / 26
+            let unit = min(size.width, size.height) / Self.room / 26
             context.translateBy(x: size.width / 2 - 12 * unit, y: size.height / 2 - 12 * unit)
             context.scaleBy(x: unit, y: unit)
             let ink = alarm ?? ink
@@ -269,6 +282,13 @@ struct AnimalQueen: View {
     /// The second set of llamas.
     private func drawSecondLlama(on context: GraphicsContext, ink: Color) {
         let calm = alarm == nil
+        var context = context
+        if llama == .strolling, !calm {
+            // It is the tallest and widest, so it is drawn smaller to stay inside the red ring.
+            context.translateBy(x: 12, y: 12)
+            context.scaleBy(x: 0.86, y: 0.86)
+            context.translateBy(x: -12.3, y: -11.6)
+        }
         let cream = calm ? RGB(0xFFF3DC).color : ink, brown = calm ? RGB(0xC58A56).color : ink
         let blush = calm ? RGB(0xF2B8A0).color : pale, features = calm ? ink : pale
         let pink = calm ? RGB(0xE0368C).color : pale, gold = calm ? RGB(0xFFC12E).color : ink
@@ -334,14 +354,14 @@ struct AnimalQueen: View {
             seat = (12.9, 6.3, 6.2)
         default:
             var neck = Path()
-            neck.addLines([Self.p(5.6, 8), Self.p(10.4, 8), Self.p(12, 17), Self.p(7, 18)])
+            neck.addLines([Self.p(5.8, 5), Self.p(10.1, 5), Self.p(11.8, 17), Self.p(7, 18)])
             neck.closeSubpath()
-            body = neck.union(ellipse(7.9, 8.6, 2.9, 2.5)).union(block(1.6, 8.4, 6.5, 3.4, 1.7))
-                .union(ear(5.6, 7.4, 4.2, side: -1, width: 0.65)).union(ear(10.3, 7.4, 4.2, side: 1, width: 0.65))
+            body = neck.union(ellipse(7.9, 5.4, 2.9, 2.5)).union(block(1.6, 5.2, 6.5, 3.4, 1.7))
+                .union(ear(5.6, 4.2, 4.2, side: -1, width: 0.65)).union(ear(10.3, 4.2, 4.2, side: 1, width: 0.65))
                 .union(puffs([(9.8, 17.2, 2.8), (12.8, 16, 2.7), (16, 15.8, 2.7), (18.8, 16.8, 2.8), (14.2, 18, 2.9), (21.6, 14.8, 1.5)]))
                 .union(block(7.9, 18, 2.2, 7, 0.7)).union(block(11.2, 19, 2, 6, 0.7))
                 .union(block(16.2, 19, 2, 6, 0.7)).union(block(19.3, 18, 2.2, 7, 0.7))
-            seat = (7.95, 6, 5.2)
+            seat = (7.95, 2.8, 5.2)
         }
 
         // One solid piece, simpler than the app's crown, so it stays clear when it is this small.
@@ -413,8 +433,8 @@ struct AnimalQueen: View {
             collar.clip(to: body)
             collar.fill(Path(CGRect(x: 7, y: 20, width: 16, height: 1.9)), with: .color(pink))
         default:
-            context.fill(ellipse(6.8, 8.8, 0.7, 0.85), with: .color(features))
-            draw([Self.p(2.5, 10.3), Self.p(4.6, 10.3)], 0.55)
+            context.fill(ellipse(6.8, 5.6, 0.7, 0.85), with: .color(features))
+            draw([Self.p(2.5, 7.1), Self.p(4.6, 7.1)], 0.55)
             context.fill(block(12, 12.9, 5.6, 5.8, 0.6), with: .color(pink))
             if calm {
                 context.fill(Path(CGRect(x: 12, y: 15.1, width: 5.6, height: 1.4)), with: .color(gold))

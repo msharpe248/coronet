@@ -9,9 +9,12 @@ extension BoardPainter {
 
     /// Calls `draw` for a share of the cells with a spot towards one corner, clear of the marks
     /// and of the borders, and an angle and a number from 0 to 1 to vary the drawing with.
-    private func scatter(_ share: CGFloat, seed: Int, _ draw: (_ at: CGPoint, _ angle: CGFloat, _ pick: CGFloat) -> Void) {
+    /// `suits` can turn down corners, given as offsets from the middle.
+    private func scatter(
+        _ share: CGFloat, seed: Int, suits: (CGVector) -> Bool = { _ in true }, _ draw: (_ at: CGPoint, _ angle: CGFloat, _ pick: CGFloat) -> Void
+    ) {
         for (cell, middle) in geometry.centers.enumerated() where Grain.noise(cell, seed) < share {
-            let corners = geometry.corners[cell]
+            let corners = geometry.corners[cell].filter { suits(CGVector(dx: $0.x - middle.x, dy: $0.y - middle.y)) }
             let corner = corners[Int(Grain.noise(cell, seed + 1) * CGFloat(corners.count)) % corners.count]
             draw(
                 fit.point(CGPoint(x: middle.x + (corner.x - middle.x) * 0.61, y: middle.y + (corner.y - middle.y) * 0.61)),
@@ -175,7 +178,8 @@ extension BoardPainter {
 
         let radius = unit * 0.115, fine = line(max(0.5, unit * 0.014))
         let ink = theme.ink.color
-        scatter(0.5, seed: 74) { at, angle, pick in
+        // Only above the llama's back and in front of its legs, where it does not reach.
+        scatter(0.5, seed: 74, suits: { $0.dx * $0.dy < -0.01 }) { at, angle, pick in
             if pick < 0.4 {
                 // A woven diamond in three colors.
                 func diamond(_ size: CGFloat) -> Path {
