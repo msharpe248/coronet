@@ -261,6 +261,15 @@ struct MarkView: View {
         }
     }
 
+    private var animal: AnimalQueen.Kind? {
+        switch theme.style {
+        case .cats: .cat
+        case .dogs: .dog
+        case .llamas: .llama
+        default: nil
+        }
+    }
+
     @ViewBuilder private var crown: some View {
         // A wrong queen is drawn like a clashing one, but its ring is broken: nothing on the
         // board contradicts it yet.
@@ -273,7 +282,11 @@ struct MarkView: View {
                     .frame(width: size * 1.05, height: size * 1.05)
             }
             Group {
-                if clash {
+                if let animal {
+                    // The heads carry more detail than a plain crown, so they are drawn larger.
+                    AnimalQueen(kind: animal, ink: theme.ink.color, pale: RGB(0xFFFDF8).color, alarm: clash ? theme.clash.color : nil)
+                        .scaleEffect(clash ? 1.1 : 1.36)
+                } else if clash {
                     CrownShape().fill(theme.clash.color)
                 } else {
                     switch theme.style {
@@ -322,6 +335,8 @@ struct MarkView: View {
                     case .pixel:
                         PixelCrownShape().fill(.white)
                             .background(PixelCrownShape().fill(Color.black.opacity(0.6)).offset(x: size * 0.07, y: size * 0.07))
+                    case .cats, .dogs, .llamas:
+                        EmptyView()  // Drawn above.
                     }
                 }
             }
@@ -510,6 +525,9 @@ struct BoardCanvas: View {
             case .pixel: painter.pixel(&context)
             case .blossom: painter.blossom(&context)
             case .starlight: painter.starlight(&context)
+            case .cats: painter.cats(&context)
+            case .dogs: painter.dogs(&context)
+            case .llamas: painter.llamas(&context)
             }
         }
     }

@@ -22,7 +22,7 @@ Place one queen in every row, every column and every colored region, and never l
 
 **Hints that explain.** A hint shows the next step on the board and tells you why it works.
 
-**Fifteen looks.** Paper and ink, Night ink, Patterns, Watercolor, Blossom, Atlas, Quilt, Risograph, Blackboard, Stained glass, Enamel tiles, Neon, Starlight, Blueprint and Pixel. Patterns gives every region its own texture as well as a color, so the board does not depend on telling colors apart.
+**Eighteen looks.** Paper and ink, Night ink, Patterns, Watercolor, Blossom, Atlas, Cats, Dogs, Llamas, Quilt, Risograph, Blackboard, Stained glass, Enamel tiles, Neon, Starlight, Blueprint and Pixel. Patterns gives every region its own texture as well as a color, so the board does not depend on telling colors apart.
 
 **Your progress everywhere.** iCloud keeps iPhone, iPad and Mac in step.
 
@@ -53,4 +53,4 @@ Place one queen in every row, every column and every colored region, and never l
 ## Pictures
 
 - App icon and crown: `brand/`
-- Screenshots: `screenshots/`. `01-hexagons`, `03-hint` and `04-packs` show the game best; `05` to `08` show four of the other looks, `10-themes` shows the picker with all fifteen, and the `themes` folder inside each device folder has one board in each of the remaining ten.
+- Screenshots: `screenshots/`. `01-hexagons`, `03-hint` and `04-packs` show the game best; `05` to `08` show four of the other looks, `10-themes` shows the picker with all eighteen, and the `themes` folder inside each device folder has one board in each of the remaining ten.

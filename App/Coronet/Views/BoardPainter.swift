@@ -60,13 +60,13 @@ struct BoardPainter {
         rubbed.fill(Path(CGRect(origin: .zero, size: size)), with: .tiledImage(grain))
     }
 
-    private func line(_ width: CGFloat, dash: [CGFloat] = []) -> StrokeStyle {
+    func line(_ width: CGFloat, dash: [CGFloat] = []) -> StrokeStyle {
         StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dash)
     }
 
     /// Fills every cell with a flat color. The hairline in the same color closes the seams
     /// between neighbouring cells.
-    private func fillCells(_ context: inout GraphicsContext, _ color: (Int) -> Color) {
+    func fillCells(_ context: inout GraphicsContext, _ color: (Int) -> Color) {
         for (cell, path) in polygons.enumerated() {
             let color = color(puzzle.regions[cell])
             context.fill(path, with: .color(color))

@@ -39,4 +39,4 @@ Plain and calm. Short sentences. No exclamation marks, no hype words. Say what t
 
 ## The other looks
 
-The app has fifteen looks in all: Paper and ink, Night ink, Patterns, Watercolor, Blossom, Atlas, Quilt, Risograph, Blackboard, Stained glass, Enamel tiles, Neon, Starlight, Blueprint and Pixel. The screenshots folder shows each one: the numbered pictures cover the first five, and the `themes` folder inside each device folder covers the rest.
+The app has eighteen looks in all: Paper and ink, Night ink, Patterns, Watercolor, Blossom, Atlas, Cats, Dogs, Llamas, Quilt, Risograph, Blackboard, Stained glass, Enamel tiles, Neon, Starlight, Blueprint and Pixel. The screenshots folder shows each one: the numbered pictures cover the first five, and the `themes` folder inside each device folder covers the rest.

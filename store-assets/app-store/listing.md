@@ -59,8 +59,8 @@ COMFORTABLE TO PLAY
 • Undo any move, or reset the board and start the puzzle again.
 • Your progress follows you between iPhone, iPad and Mac through iCloud.
 
-FIFTEEN LOOKS
-Paper and ink, Night ink, Patterns, Watercolor, Blossom, Atlas, Quilt, Risograph, Blackboard, Stained glass, Enamel tiles, Neon, Starlight, Blueprint and Pixel.
+EIGHTEEN LOOKS
+Paper and ink, Night ink, Patterns, Watercolor, Blossom, Atlas, Cats, Dogs, Llamas, Quilt, Risograph, Blackboard, Stained glass, Enamel tiles, Neon, Starlight, Blueprint and Pixel.
 Patterns gives every region its own texture as well as a color, so the board does not depend on telling colors apart.
 
 GAME CENTER

@@ -58,7 +58,7 @@ The trophy appears on the first screen when you are signed in to Game Center. Yo
 
 ### How do I change how the game looks?
 
-Open Settings in the app (the gear, on every screen) and choose one of the fifteen themes. You can change theme in the middle of a puzzle; the board keeps your queens and crosses, and the timer waits while Settings is open. Patterns gives every region its own texture as well as a color, which helps if colors are hard to tell apart.
+Open Settings in the app (the gear, on every screen) and choose one of the eighteen themes. You can change theme in the middle of a puzzle; the board keeps your queens and crosses, and the timer waits while Settings is open. Patterns gives every region its own texture as well as a color, which helps if colors are hard to tell apart.
 
 ### Is the source code available?
 

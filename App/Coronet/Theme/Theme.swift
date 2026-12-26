@@ -35,6 +35,7 @@ struct Theme: Identifiable, Equatable, Sendable {
     enum Style: Sendable {
         case paper, glass, tiles, chalk, watercolor
         case patterns, night, atlas, quilt, neon, riso, blueprint, pixel, blossom, starlight
+        case cats, dogs, llamas
     }
 
     let id: String
@@ -74,6 +75,7 @@ struct Theme: Identifiable, Equatable, Sendable {
         case .blossom: 0.7
         case .starlight: 0.4
         case .patterns, .riso: 1
+        case .cats, .dogs, .llamas: 0.8
         case .atlas: 0.6
         case .quilt: 0.45
         case .neon: 0.5
@@ -283,7 +285,43 @@ struct Theme: Identifiable, Equatable, Sendable {
         ].map(RGB.init),
         fontDesign: .serif)
 
-    static let all = [paper, night, patterns, watercolor, blossom, atlas, quilt, riso, chalk, glass, tiles, neon, starlight, blueprint, pixel]
+    static let cats = Theme(
+        id: "cats", name: "Cats", blurb: "Tabby stripes, fish and balls of yarn",
+        style: .cats, scheme: .light,
+        backgroundTop: RGB(0xF4EEF8), backgroundBottom: RGB(0xE8DFF0),
+        ink: RGB(0x352A45), accent: RGB(0xF09A4C), accentInk: RGB(0x2A2038),
+        card: RGB(0xFDFAFF).color,
+        palette: [
+            0xF0A25C, 0xB9A5DC, 0xA5D6BE, 0xF6DDB0, 0x9CC4E4, 0xF0A3B0, 0xF3D36B, 0x6FB3B0,
+            0xC39A78, 0x8F9EDB, 0xBFCB8A, 0xEE8872, 0xB5B3BF, 0xDDB0DA, 0xF9C6A0, 0x8FA3B5,
+        ].map(RGB.init),
+        fontDesign: .rounded)
+
+    static let dogs = Theme(
+        id: "dogs", name: "Dogs", blurb: "Bones, tennis balls and a leather leash",
+        style: .dogs, scheme: .light,
+        backgroundTop: RGB(0xEEF4DF), backgroundBottom: RGB(0xDDE9C6),
+        ink: RGB(0x4A2F1D), accent: RGB(0x2C6CA8), accentInk: RGB(0xFFFFFF),
+        card: RGB(0xFFFCF3).color,
+        palette: [
+            0xA3CC7A, 0xD9AE7C, 0x8EC3E8, 0xF0C057, 0xE98A73, 0xF2E2BC, 0x7F9AD0, 0x82CCC0,
+            0xB98562, 0xF0AFBE, 0xDADF6A, 0xB7A4D8, 0xF2A45F, 0xA9B8C4, 0x8FA868, 0xB9DDEB,
+        ].map(RGB.init),
+        fontDesign: .rounded)
+
+    static let llamas = Theme(
+        id: "llamas", name: "Llamas", blurb: "Bright mountain weaving with pompoms",
+        style: .llamas, scheme: .light,
+        backgroundTop: RGB(0xFBF0DD), backgroundBottom: RGB(0xF5E1C2),
+        ink: RGB(0x4A2140), accent: RGB(0xC2247A), accentInk: RGB(0xFFFFFF),
+        card: RGB(0xFFFAF0).color,
+        palette: [
+            0xE8699F, 0x45BDB7, 0xF7B947, 0x86C264, 0xA57ACF, 0xF58F50, 0x69B4E6, 0xF3DFB8,
+            0xF28585, 0x4E9BB1, 0xC9D866, 0xCDA9E5, 0xD07A5A, 0x7C8ADB, 0xDDBB84, 0x92DDBE,
+        ].map(RGB.init),
+        fontDesign: .rounded)
+
+    static let all = [paper, night, patterns, watercolor, blossom, atlas, cats, dogs, llamas, quilt, riso, chalk, glass, tiles, neon, starlight, blueprint, pixel]
 
     static func named(_ id: String) -> Theme {
         all.first { $0.id == id } ?? paper
@@ -444,6 +482,24 @@ struct ThemedCard: ViewModifier {
             content
                 .background(shape.fill(fill).shadow(color: theme.accent.color.opacity(0.28), radius: 6, y: 3))
                 .overlay(shape.strokeBorder(theme.accent.color.opacity(0.6), lineWidth: 1.5))
+        case .cats:
+            content
+                .background(shape.fill(fill))
+                .overlay(shape.strokeBorder(ink, lineWidth: 1.6))
+                .background(shape.fill(theme.region(1).color).offset(y: 3))
+        case .dogs:
+            // Leather, stitched along the inside of its edge.
+            content
+                .background(shape.fill(fill))
+                .overlay(shape.strokeBorder(ink, lineWidth: 1.8))
+                .overlay(RoundedRectangle(cornerRadius: max(0, radius - 4), style: .continuous)
+                    .strokeBorder(theme.region(1).color, style: StrokeStyle(lineWidth: 1.1, lineCap: .butt, dash: [5, 3])).padding(4))
+        case .llamas:
+            // Striped like the edge of a blanket.
+            content
+                .background(shape.fill(fill))
+                .overlay(shape.strokeBorder(theme.region(2).color, lineWidth: 4))
+                .overlay(shape.strokeBorder(ink, lineWidth: 1.6))
         case .starlight:
             content
                 .background(shape.fill(fill))
