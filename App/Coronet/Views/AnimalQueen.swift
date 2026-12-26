@@ -29,14 +29,14 @@ struct AnimalQueen: View {
         /// All of it, from the side, with a blanket on its back.
         case strolling
 
-        /// The one on the board. Debug builds take another by name: `-debugLlama standing`.
+        /// The one on the board. Debug builds take another by name: `-debugLlama maned`.
         static let chosen: Llama = {
             #if DEBUG
             if let name = UserDefaults.standard.string(forKey: "debugLlama"), let look = Llama(rawValue: name) {
                 return look
             }
             #endif
-            return .tall
+            return .strolling
         }()
     }
 
