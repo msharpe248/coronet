@@ -16,6 +16,18 @@ struct AnimalQueen: View {
         case profile
         /// All of it, from the side, with a blanket on its back.
         case standing
+        // The second set: slim upright ears that curve in at the tips, and the crown set
+        // squarely on the head between them.
+        /// Facing out, cream wool and a long neck.
+        case fluffy
+        /// Facing out, a pale face in brown wool.
+        case maned
+        /// Facing out, a deep fringe and closed eyes.
+        case drowsy
+        /// Head and neck from the side.
+        case gazing
+        /// All of it, from the side, with a blanket on its back.
+        case strolling
 
         /// The one on the board. Debug builds take another by name: `-debugLlama standing`.
         static let chosen: Llama = {
@@ -42,9 +54,16 @@ struct AnimalQueen: View {
             context.translateBy(x: size.width / 2 - 12 * unit, y: size.height / 2 - 12 * unit)
             context.scaleBy(x: unit, y: unit)
             let ink = alarm ?? ink
-            if kind == .llama, llama != .tall {
-                drawLlama(on: context, ink: ink)
-                return
+            if kind == .llama {
+                switch llama {
+                case .tall: break
+                case .tufted, .shaggy, .profile, .standing:
+                    drawLlama(on: context, ink: ink)
+                    return
+                case .fluffy, .maned, .drowsy, .gazing, .strolling:
+                    drawSecondLlama(on: context, ink: ink)
+                    return
+                }
             }
             let round = StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round)
             func ellipse(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> Path {
@@ -165,8 +184,6 @@ struct AnimalQueen: View {
 
         let body: Path, crown: CGRect, color: Color
         switch llama {
-        case .tall:
-            return
         case .tufted, .shaggy:
             let neck = puffs([(8.4, 18.4, 2.3), (7.6, 21.6, 2.5), (15.6, 18.4, 2.3), (16.4, 21.6, 2.5)])
                 .union(block(7.6, 15, 8.8, 9.2, 0.4))
@@ -202,6 +219,8 @@ struct AnimalQueen: View {
                 .union(block(16.4, 18, 2.2, 6.2)).union(block(19.4, 17, 2.4, 7.2))
             crown = CGRect(x: 3.8, y: -1.1, width: 6.6, height: 6.6)
             color = cream
+        default:
+            return
         }
 
         let crownPath = CrownShape().path(in: crown)
@@ -211,8 +230,6 @@ struct AnimalQueen: View {
         context.fill(body, with: .color(color))
 
         switch llama {
-        case .tall:
-            break
         case .tufted, .shaggy:
             if calm {
                 if llama == .shaggy {
@@ -242,9 +259,170 @@ struct AnimalQueen: View {
             if calm {
                 context.fill(Path(CGRect(x: 12.4, y: 14.2, width: 5.8, height: 1.5)), with: .color(gold))
             }
+        default:
+            break
         }
         context.fill(crownPath, with: .color(gold))
         context.stroke(crownPath, with: .color(ink), style: outline(0.8))
+    }
+
+    /// The second set of llamas.
+    private func drawSecondLlama(on context: GraphicsContext, ink: Color) {
+        let calm = alarm == nil
+        let cream = calm ? RGB(0xFFF3DC).color : ink, brown = calm ? RGB(0xC58A56).color : ink
+        let blush = calm ? RGB(0xF2B8A0).color : pale, features = calm ? ink : pale
+        let pink = calm ? RGB(0xE0368C).color : pale, gold = calm ? RGB(0xFFC12E).color : ink
+        func outline(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
+        func ellipse(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> Path {
+            Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: rx * 2, height: ry * 2))
+        }
+        func block(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ corner: CGFloat) -> Path {
+            Path(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: corner)
+        }
+        func puffs(_ list: [(CGFloat, CGFloat, CGFloat)]) -> Path {
+            list.reduce(Path()) { $0.union(ellipse($1.0, $1.1, $1.2, $1.2)) }
+        }
+        /// Shaped like a banana: it bows outward and its tip comes back in. `side` is -1 for left.
+        func ear(_ x: CGFloat, _ y: CGFloat, _ height: CGFloat, side: CGFloat, width: CGFloat = 1) -> Path {
+            var path = Path()
+            path.move(to: Self.p(x - side * 1.2 * width, y))
+            path.addCurve(
+                to: Self.p(x + side * 0.7 * width, y - height),
+                control1: Self.p(x - side * 0.5 * width, y - height * 0.35), control2: Self.p(x + side * 0.7 * width, y - height * 0.6))
+            path.addCurve(
+                to: Self.p(x + side * 1.3 * width, y + 0.6),
+                control1: Self.p(x + side * 2.9 * width, y - height * 0.8), control2: Self.p(x + side * 2.8 * width, y - height * 0.25))
+            path.closeSubpath()
+            return path
+        }
+        func draw(_ points: [CGPoint], _ width: CGFloat) {
+            var path = Path()
+            path.addLines(points)
+            context.stroke(path, with: .color(features), style: outline(width))
+        }
+        func bend(_ from: CGPoint, _ to: CGPoint, _ control: CGPoint, _ width: CGFloat) {
+            var path = Path()
+            path.move(to: from)
+            path.addQuadCurve(to: to, control: control)
+            context.stroke(path, with: .color(features), style: outline(width))
+        }
+
+        let body: Path
+        /// The middle of the crown's foot, and its width.
+        let seat: (x: CGFloat, y: CGFloat, width: CGFloat)
+        switch llama {
+        case .fluffy, .maned, .drowsy:
+            let neck = block(8, 15, 8, 10, 0.5)
+                .union(puffs([(8.6, 18.6, 1.7), (15.4, 18.6, 1.7), (8, 21.2, 1.9), (16, 21.2, 1.9), (7.6, 23.4, 1.6), (16.4, 23.4, 1.6)]))
+            let ears = ear(7.7, 9.8, 6.2, side: -1).union(ear(16.3, 9.8, 6.2, side: 1))
+            var wool = puffs([(9, 9.2, 1.9), (10.9, 8.2, 1.9), (13.1, 8.2, 1.9), (15, 9.2, 1.9)])
+            if llama == .maned {
+                wool = wool.union(puffs([(8, 11.6, 1.7), (16, 11.6, 1.7), (7.8, 14, 1.7), (16.2, 14, 1.7), (8.2, 16.4, 1.7), (15.8, 16.4, 1.7)]))
+            }
+            body = neck.union(ears).union(wool).union(ellipse(12, 12.4, 4.2, 5)).union(ellipse(12, 16, 3, 3.2))
+            seat = (12, 6.2, 6.6)
+        case .gazing:
+            var neck = Path()
+            neck.move(to: Self.p(9.6, 12))
+            neck.addQuadCurve(to: Self.p(9.4, 25), control: Self.p(11.2, 19))
+            neck.addLine(to: Self.p(19.4, 25))
+            neck.addQuadCurve(to: Self.p(16.6, 9), control: Self.p(19, 16))
+            neck.closeSubpath()
+            body = neck.union(ellipse(12.8, 10.4, 4.3, 3.9)).union(block(3.6, 10, 9, 5, 2.4))
+                .union(puffs([(16.8, 11.4, 1.7), (17.6, 14.2, 1.8), (18.3, 17.2, 1.9), (18.9, 20.3, 1.9), (19.2, 23, 1.8)]))
+                .union(ear(9.5, 8.4, 5.4, side: -1, width: 0.85)).union(ear(16.3, 8.6, 5.6, side: 1, width: 0.95))
+            seat = (12.9, 6.3, 6.2)
+        default:
+            var neck = Path()
+            neck.addLines([Self.p(5.6, 8), Self.p(10.4, 8), Self.p(12, 17), Self.p(7, 18)])
+            neck.closeSubpath()
+            body = neck.union(ellipse(7.9, 8.6, 2.9, 2.5)).union(block(1.6, 8.4, 6.5, 3.4, 1.7))
+                .union(ear(5.6, 7.4, 4.2, side: -1, width: 0.65)).union(ear(10.3, 7.4, 4.2, side: 1, width: 0.65))
+                .union(puffs([(9.8, 17.2, 2.8), (12.8, 16, 2.7), (16, 15.8, 2.7), (18.8, 16.8, 2.8), (14.2, 18, 2.9), (21.6, 14.8, 1.5)]))
+                .union(block(7.9, 18, 2.2, 7, 0.7)).union(block(11.2, 19, 2, 6, 0.7))
+                .union(block(16.2, 19, 2, 6, 0.7)).union(block(19.3, 18, 2.2, 7, 0.7))
+            seat = (7.95, 6, 5.2)
+        }
+
+        // One solid piece, simpler than the app's crown, so it stays clear when it is this small.
+        let half = seat.width / 2, tall = seat.width * 0.94
+        var crown = Path()
+        crown.addLines([
+            Self.p(seat.x - half * 0.8, seat.y), Self.p(seat.x - half, seat.y - tall * 0.76),
+            Self.p(seat.x - half * 0.42, seat.y - tall * 0.42), Self.p(seat.x, seat.y - tall),
+            Self.p(seat.x + half * 0.42, seat.y - tall * 0.42), Self.p(seat.x + half, seat.y - tall * 0.76),
+            Self.p(seat.x + half * 0.8, seat.y),
+        ])
+        crown.closeSubpath()
+
+        context.stroke(body, with: .color(pale), style: outline(3.4))
+        context.stroke(crown, with: .color(pale), style: outline(2.8))
+        context.stroke(body, with: .color(ink), style: outline(1.7))
+        context.fill(body, with: .color(llama == .maned ? brown : cream))
+
+        switch llama {
+        case .fluffy, .maned, .drowsy:
+            if calm {
+                for side in [-1, 1] as [CGFloat] {
+                    context.fill(ear(12 + side * 4.5, 8.4, 3.7, side: side, width: 0.42), with: .color(blush))
+                }
+                if llama == .maned {
+                    context.fill(ellipse(12, 13, 3.5, 4.4).union(ellipse(12, 16, 2.6, 2.8)), with: .color(cream))
+                    context.fill(puffs([(9.8, 9.2, 1.5), (12, 8.9, 1.7), (14.2, 9.2, 1.5)]), with: .color(brown))
+                }
+            }
+            if llama == .drowsy {
+                // The fringe hangs in three locks over the brow.
+                bend(Self.p(8.6, 10.6), Self.p(10.9, 10.7), Self.p(9.8, 12), 0.7)
+                bend(Self.p(10.9, 10.7), Self.p(13.1, 10.7), Self.p(12, 12.4), 0.7)
+                bend(Self.p(13.1, 10.7), Self.p(15.4, 10.6), Self.p(14.2, 12), 0.7)
+                for side in [-1, 1] as [CGFloat] {
+                    bend(Self.p(12 + side * 1.5, 13.4), Self.p(12 + side * 3.5, 13.3), Self.p(12 + side * 2.6, 14.7), 0.8)
+                    draw([Self.p(12 + side * 3.4, 13.6), Self.p(12 + side * 4.1, 14.2)], 0.6)
+                    if calm { context.fill(ellipse(12 + side * 3, 15.6, 0.9, 0.6), with: .color(blush)) }
+                }
+            } else {
+                context.fill(ellipse(9.7, 12.7, 0.85, 1.05), with: .color(features))
+                context.fill(ellipse(14.3, 12.7, 0.85, 1.05), with: .color(features))
+            }
+            if llama == .drowsy {
+                // A small nose and a smile.
+                var nose = Path()
+                nose.addLines([Self.p(11.1, 15.3), Self.p(12.9, 15.3), Self.p(12, 16.3)])
+                nose.closeSubpath()
+                context.fill(nose, with: .color(features))
+                context.stroke(nose, with: .color(features), style: outline(0.4))
+                bend(Self.p(10.6, 17), Self.p(12, 16.6), Self.p(11.5, 17.9), 0.6)
+                bend(Self.p(12, 16.6), Self.p(13.4, 17), Self.p(12.5, 17.9), 0.6)
+            } else {
+                // Slanted nostrils over a split lip.
+                draw([Self.p(10.7, 14.9), Self.p(11.3, 15.6)], 0.8)
+                draw([Self.p(13.3, 14.9), Self.p(12.7, 15.6)], 0.8)
+                draw([Self.p(12, 16.1), Self.p(12, 17)], 0.6)
+                bend(Self.p(10.5, 17.3), Self.p(12, 17), Self.p(11.3, 17.9), 0.6)
+                bend(Self.p(12, 17), Self.p(13.5, 17.3), Self.p(12.7, 17.9), 0.6)
+            }
+            var collar = context
+            collar.clip(to: body)
+            collar.fill(Path(CGRect(x: 3, y: 21.2, width: 18, height: 1.8)), with: .color(pink))
+        case .gazing:
+            context.fill(ellipse(10.8, 10.6, 0.95, 1.15), with: .color(features))
+            context.fill(ellipse(5.3, 11.7, 0.5, 0.4), with: .color(features))
+            bend(Self.p(4.6, 13.2), Self.p(8.2, 13), Self.p(6.6, 13.9), 0.7)
+            var collar = context
+            collar.clip(to: body)
+            collar.fill(Path(CGRect(x: 7, y: 20, width: 16, height: 1.9)), with: .color(pink))
+        default:
+            context.fill(ellipse(6.8, 8.8, 0.7, 0.85), with: .color(features))
+            draw([Self.p(2.5, 10.3), Self.p(4.6, 10.3)], 0.55)
+            context.fill(block(12, 12.9, 5.6, 5.8, 0.6), with: .color(pink))
+            if calm {
+                context.fill(Path(CGRect(x: 12, y: 15.1, width: 5.6, height: 1.4)), with: .color(gold))
+            }
+        }
+        context.fill(crown, with: .color(gold))
+        // In red, a pale edge keeps the crown apart from the ears.
+        context.stroke(crown, with: .color(calm ? ink : pale), style: outline(0.9))
     }
 
     private static func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
