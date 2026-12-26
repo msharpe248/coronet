@@ -310,7 +310,7 @@ struct Theme: Identifiable, Equatable, Sendable {
         fontDesign: .rounded)
 
     static let llamas = Theme(
-        id: "llamas", name: "Llamas", blurb: "Bright mountain weaving with pompoms",
+        id: "llamas", name: "Llamas", blurb: "Curly wool, pompoms and cactuses",
         style: .llamas, scheme: .light,
         backgroundTop: RGB(0xFBF0DD), backgroundBottom: RGB(0xF5E1C2),
         ink: RGB(0x4A2140), accent: RGB(0xC2247A), accentInk: RGB(0xFFFFFF),

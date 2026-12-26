@@ -1,7 +1,6 @@
 import SwiftUI
 
-// The Cats, Dogs and Llamas themes: how their boards are drawn, and the crowned heads that
-// stand in for the plain crown.
+// The Cats, Dogs and Llamas themes: how their boards are drawn. Their queens are in AnimalQueen.
 
 extension BoardPainter {
     private func circle(_ centre: CGPoint, _ radius: CGFloat) -> CGRect {
@@ -153,229 +152,63 @@ extension BoardPainter {
 
     // MARK: Llamas
 
-    /// Bright woven wool: a band of diamonds between every two rows, and a pompom wherever
-    /// three regions meet.
+    /// Curly wool with woven diamonds, pompoms and cactuses left about. Nothing in it runs in
+    /// a line, which on a hexagon board would hide the shape of the cells.
     func llamas(_ context: inout GraphicsContext) {
         fillCells(&context) { theme.region($0).color }
-        // The bands run midway between the rows of cells, so the marks sit on plain cloth.
-        let rows = Set(geometry.centers.map { ($0.y * 1000).rounded() / 1000 }).sorted()
-        let gap = rows.count > 1 ? rows[1] - rows[0] : 1
-        let bands = rows.map { $0 - gap / 2 } + [(rows.last ?? 0) + gap / 2]
-        let high = unit * 0.1, step = unit / 8
         for (region, shape) in regionPaths().enumerated() where !shape.path.isEmpty {
-            let base = theme.region(region)
-            var cloth = context
-            cloth.clip(to: shape.path)
-            var threads = Path()
-            var y = shape.box.minY
-            while y < shape.box.maxY {
-                threads.move(to: CGPoint(x: shape.box.minX, y: y))
-                threads.addLine(to: CGPoint(x: shape.box.maxX, y: y))
-                y += max(2, unit * 0.055)
+            var wool = context
+            wool.clip(to: shape.path)
+            var curls = Path()
+            for (index, point) in Texture.points(in: shape.box, spacing: unit * 0.36, staggered: true).enumerated() {
+                let key = region * 211 + index
+                let at = CGPoint(
+                    x: point.x + unit * 0.2 * (Grain.noise(key, 1) - 0.5), y: point.y + unit * 0.2 * (Grain.noise(key, 2) - 0.5))
+                let radius = unit * (0.06 + 0.04 * Grain.noise(key, 3)), start = 360 * Grain.noise(key, 4)
+                // Without the move, each arc would be joined to the one before.
+                curls.move(to: CGPoint(x: at.x + radius * cos(start * .pi / 180), y: at.y + radius * sin(start * .pi / 180)))
+                curls.addArc(center: at, radius: radius, startAngle: .degrees(start), endAngle: .degrees(start + 230), clockwise: false)
             }
-            cloth.stroke(threads, with: .color(base.darker(0.4).color.opacity(0.13)), lineWidth: max(0.5, unit * 0.018))
-            for band in bands {
-                let y = fit.point(CGPoint(x: 0, y: band)).y
-                guard y > shape.box.minY - high * 2, y < shape.box.maxY + high * 2 else { continue }
-                cloth.fill(
-                    Path(CGRect(x: shape.box.minX, y: y - high * 1.35, width: shape.box.width, height: high * 2.7)),
-                    with: .color(base.darker(0.24).color))
-                var diamonds = Path()
-                var x = (shape.box.minX / (step * 2)).rounded(.down) * step * 2
-                while x < shape.box.maxX + step {
-                    diamonds.move(to: CGPoint(x: x - step * 0.8, y: y))
-                    diamonds.addLine(to: CGPoint(x: x, y: y - high))
-                    diamonds.addLine(to: CGPoint(x: x + step * 0.8, y: y))
-                    diamonds.addLine(to: CGPoint(x: x, y: y + high))
-                    diamonds.closeSubpath()
-                    x += step * 2
-                }
-                cloth.fill(diamonds, with: .color(base.lighter(0.55).color))
-            }
+            wool.stroke(curls, with: .color(theme.region(region).darker(0.35).color.opacity(0.2)), style: line(unit * 0.035))
         }
-        context.stroke(edges(geometry.inner), with: .color(theme.ink.color.opacity(0.28)), style: line(max(0.6, unit * 0.018)))
-        context.stroke(edges(geometry.borders), with: .color(theme.ink.color), style: line(max(2, unit * 0.07)))
+        context.stroke(edges(geometry.inner), with: .color(theme.ink.color.opacity(0.22)), style: line(max(0.6, unit * 0.018)))
 
-        // A corner where three or more borders come together.
-        var meetings: [SIMD2<Int>: (count: Int, at: CGPoint)] = [:]
-        for edge in geometry.borders {
-            for end in [edge.a, edge.b] {
-                let key = SIMD2(Int((end.x * 100).rounded()), Int((end.y * 100).rounded()))
-                meetings[key, default: (0, end)].count += 1
+        let radius = unit * 0.115, fine = line(max(0.5, unit * 0.014))
+        let ink = theme.ink.color
+        scatter(0.5, seed: 74) { at, angle, pick in
+            if pick < 0.4 {
+                // A woven diamond in three colors.
+                func diamond(_ size: CGFloat) -> Path {
+                    var path = Path()
+                    path.addLines([CGPoint(x: 0, y: -size), CGPoint(x: size, y: 0), CGPoint(x: 0, y: size), CGPoint(x: -size, y: 0)])
+                    path.closeSubpath()
+                    return placed(path, at: at, angle: 0)
+                }
+                context.fill(diamond(radius), with: .color(RGB(0xFFF6E3).color))
+                context.stroke(diamond(radius), with: .color(ink.opacity(0.7)), style: fine)
+                context.fill(diamond(radius * 0.62), with: .color(RGB(0xD6408A).color))
+                context.fill(diamond(radius * 0.28), with: .color(RGB(0xFFD25A).color))
+            } else if pick < 0.72 {
+                var tuft = Path(ellipseIn: circle(.zero, radius * 0.6))
+                for lobe in 0..<9 {
+                    let turn = CGFloat(lobe) * 2 * .pi / 9
+                    tuft = tuft.union(Path(ellipseIn: circle(CGPoint(x: radius * 0.56 * cos(turn), y: radius * 0.56 * sin(turn)), radius * 0.32)))
+                }
+                let color: UInt32 = pick < 0.56 ? 0xFFC93C : 0xFF8FBC
+                context.fill(placed(tuft, at: at, angle: angle), with: .color(RGB(color).color))
+                context.stroke(placed(tuft, at: at, angle: angle), with: .color(ink.opacity(0.7)), style: fine)
+            } else {
+                func bar(_ x: CGFloat, _ y: CGFloat, _ wide: CGFloat, _ tall: CGFloat) -> Path {
+                    Path(roundedRect: CGRect(x: x * radius, y: y * radius, width: wide * radius, height: tall * radius),
+                         cornerRadius: min(wide, tall) * radius / 2)
+                }
+                let cactus = bar(-0.24, -1.05, 0.48, 2.1)
+                    .union(bar(-0.86, -0.5, 0.36, 0.86)).union(bar(-0.86, 0.02, 0.9, 0.36))
+                    .union(bar(0.5, -0.72, 0.36, 0.84)).union(bar(-0.04, -0.2, 0.9, 0.36))
+                context.fill(placed(cactus, at: at, angle: 0), with: .color(RGB(0x3F9B62).color))
+                context.stroke(placed(cactus, at: at, angle: 0), with: .color(ink.opacity(0.7)), style: fine)
             }
         }
-        let wool: [UInt32] = [0xFFF4E0, 0xFFC93C, 0xFF7FB2, 0x5FD6CF]
-        for (key, corner) in meetings where corner.count >= 3 {
-            // Small enough to stay inside the margin around the board.
-            let at = fit.point(corner.at), radius = min(unit * 0.095, 4.6)
-            var tuft = Path()
-            for lobe in 0..<9 {
-                let angle = CGFloat(lobe) * 2 * .pi / 9
-                tuft.addEllipse(in: circle(CGPoint(x: at.x + radius * 0.68 * cos(angle), y: at.y + radius * 0.68 * sin(angle)), radius * 0.42))
-            }
-            tuft.addEllipse(in: circle(at, radius * 0.75))
-            context.stroke(tuft, with: .color(theme.ink.color), lineWidth: max(1, unit * 0.035))
-            context.fill(tuft, with: .color(RGB(wool[Int(Grain.noise(key.x, key.y) * 4) % 4]).color))
-        }
+        context.stroke(edges(geometry.borders), with: .color(ink), style: line(max(2, unit * 0.068)))
     }
-}
-
-// MARK: - Queens
-
-/// The head of a cat, a dog or a llama, wearing the crown. Drawn on a 24-unit grid.
-struct AnimalQueen: View {
-    enum Kind { case cat, dog, llama }
-
-    let kind: Kind
-    let ink: Color
-    /// The color of the face and of the edge that lifts the head off the board.
-    let pale: Color
-    /// One color for head and crown, for a queen that breaks a rule.
-    var alarm: Color?
-
-    var body: some View {
-        Canvas { context, size in
-            let unit = min(size.width, size.height) / 26
-            context.translateBy(x: size.width / 2 - 12 * unit, y: size.height / 2 - 12 * unit)
-            context.scaleBy(x: unit, y: unit)
-            let ink = alarm ?? ink
-            let round = StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round)
-            func ellipse(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> Path {
-                Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: rx * 2, height: ry * 2))
-            }
-
-            // The llama's crown is smaller, to sit between its ears.
-            let crown = CrownShape().path(in: kind == .llama
-                ? CGRect(x: 7.8, y: -0.9, width: 8.4, height: 8.4) : CGRect(x: 6.9, y: -1.6, width: 10.2, height: 10.2))
-            let head = switch kind {
-            case .cat: Self.cat
-            case .dog: Self.dog
-            case .llama: Self.llama
-            }
-            var edge = round
-            edge.lineWidth = 2.6
-            context.stroke(head, with: .color(pale), style: edge)
-            context.stroke(crown, with: .color(pale), style: edge)
-            // The llama is cream wool drawn in outline; the others are dark with pale features.
-            let woolly = kind == .llama && alarm == nil
-            if woolly {
-                context.stroke(head, with: .color(ink), lineWidth: 1.9)
-            }
-            context.fill(head, with: .color(woolly ? RGB(0xFFF3DC).color : ink))
-
-            switch kind {
-            case .cat:
-                context.fill(ellipse(8.3, 14.6, 1.75, 2.1), with: .color(pale))
-                context.fill(ellipse(15.7, 14.6, 1.75, 2.1), with: .color(pale))
-                context.fill(ellipse(8.3, 14.6, 0.6, 1.75), with: .color(ink))
-                context.fill(ellipse(15.7, 14.6, 0.6, 1.75), with: .color(ink))
-                var face = Path()
-                face.addLines([CGPoint(x: 10.9, y: 17.7), CGPoint(x: 13.1, y: 17.7), CGPoint(x: 12, y: 19)])
-                face.closeSubpath()
-                context.fill(face, with: .color(pale))
-                var whiskers = Path()
-                for side in [-1, 1] as [CGFloat] {
-                    for (y, end) in [(17.6, 16.8), (19.2, 19.8)] as [(CGFloat, CGFloat)] {
-                        whiskers.move(to: CGPoint(x: 12 + side * 4, y: y))
-                        whiskers.addLine(to: CGPoint(x: 12 + side * 7.4, y: end))
-                    }
-                }
-                var thin = round
-                thin.lineWidth = 0.6
-                context.stroke(whiskers, with: .color(pale), style: thin)
-            case .dog:
-                // Pale seams part the ears from the face.
-                var seams = Path()
-                seams.move(to: CGPoint(x: 6.9, y: 9.4))
-                seams.addQuadCurve(to: CGPoint(x: 6.2, y: 18.2), control: CGPoint(x: 7.4, y: 14))
-                seams.move(to: CGPoint(x: 17.1, y: 9.4))
-                seams.addQuadCurve(to: CGPoint(x: 17.8, y: 18.2), control: CGPoint(x: 16.6, y: 14))
-                context.stroke(seams, with: .color(pale), style: round)
-                context.fill(ellipse(9.5, 13.4, 1.15, 1.35), with: .color(pale))
-                context.fill(ellipse(14.5, 13.4, 1.15, 1.35), with: .color(pale))
-                context.fill(ellipse(12, 19, 3.7, 3.1), with: .color(pale))
-                context.fill(ellipse(12, 17.6, 1.75, 1.2), with: .color(ink))
-                var mouth = Path()
-                mouth.move(to: CGPoint(x: 12, y: 18.4))
-                mouth.addLine(to: CGPoint(x: 12, y: 20.2))
-                context.stroke(mouth, with: .color(ink), style: StrokeStyle(lineWidth: 0.7, lineCap: .round))
-            case .llama:
-                let features = woolly ? ink : pale
-                context.fill(ellipse(9.6, 12.2, 0.95, 1.2), with: .color(features))
-                context.fill(ellipse(14.4, 12.2, 0.95, 1.2), with: .color(features))
-                if woolly {
-                    context.fill(ellipse(12, 15.6, 2.7, 2.2), with: .color(RGB(0xE9C79C).color))
-                }
-                var nose = Path()
-                nose.move(to: CGPoint(x: 10.9, y: 14.7))
-                nose.addLine(to: CGPoint(x: 12, y: 15.6))
-                nose.addLine(to: CGPoint(x: 13.1, y: 14.7))
-                nose.move(to: CGPoint(x: 12, y: 15.6))
-                nose.addLine(to: CGPoint(x: 12, y: 16.8))
-                context.stroke(nose, with: .color(features), style: StrokeStyle(lineWidth: 0.85, lineCap: .round, lineJoin: .round))
-                // A woven collar.
-                var neck = context
-                neck.clip(to: head)
-                neck.fill(Path(CGRect(x: 4, y: 20, width: 16, height: 2.3)), with: .color(woolly ? RGB(0xE0368C).color : pale))
-            }
-
-            context.fill(crown, with: .color(alarm ?? RGB(0xFFC12E).color))
-            var outline = round
-            outline.lineWidth = 0.8
-            context.stroke(crown, with: .color(ink), style: outline)
-        }
-    }
-
-    private static func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-
-    private static let cat: Path = {
-        var path = Path()
-        path.move(to: p(2.9, 4.6))
-        path.addQuadCurve(to: p(8.4, 8.6), control: p(6, 5.6))
-        path.addQuadCurve(to: p(15.6, 8.6), control: p(12, 7.9))
-        path.addQuadCurve(to: p(21.1, 4.6), control: p(18, 5.6))
-        path.addQuadCurve(to: p(21.2, 15), control: p(22.2, 10))
-        path.addCurve(to: p(12, 23.4), control1: p(21, 20.6), control2: p(16.6, 23.4))
-        path.addCurve(to: p(2.8, 15), control1: p(7.4, 23.4), control2: p(3, 20.6))
-        path.addQuadCurve(to: p(2.9, 4.6), control: p(1.8, 10))
-        path.closeSubpath()
-        return path
-    }()
-
-    private static let dog: Path = {
-        var path = Path()
-        path.move(to: p(7.4, 8.8))
-        path.addQuadCurve(to: p(16.6, 8.8), control: p(12, 7.4))
-        // The right ear hangs outward and down.
-        path.addCurve(to: p(22.6, 16.2), control1: p(20.6, 7.8), control2: p(22.4, 11.6))
-        path.addCurve(to: p(18.1, 19), control1: p(22.8, 20), control2: p(19.4, 20.8))
-        path.addCurve(to: p(12, 23.6), control1: p(17.2, 22.2), control2: p(15, 23.6))
-        path.addCurve(to: p(5.9, 19), control1: p(9, 23.6), control2: p(6.8, 22.2))
-        path.addCurve(to: p(1.4, 16.2), control1: p(4.6, 20.8), control2: p(1.2, 20))
-        path.addCurve(to: p(7.4, 8.8), control1: p(1.6, 11.6), control2: p(3.4, 7.8))
-        path.closeSubpath()
-        return path
-    }()
-
-    private static let llama: Path = {
-        var path = Path()
-        // Tall upright ears, a narrow head, and a long neck with a woolly edge.
-        path.move(to: p(8.3, 9.4))
-        path.addCurve(to: p(5.9, 0.6), control1: p(5.4, 7.6), control2: p(4.8, 3.4))
-        path.addCurve(to: p(9.7, 7.9), control1: p(8.2, 2), control2: p(9.5, 5))
-        path.addQuadCurve(to: p(14.3, 7.9), control: p(12, 7))
-        path.addCurve(to: p(18.1, 0.6), control1: p(14.5, 5), control2: p(15.8, 2))
-        path.addCurve(to: p(15.7, 9.4), control1: p(19.2, 3.4), control2: p(18.6, 7.6))
-        path.addCurve(to: p(15.4, 17), control1: p(17, 12), control2: p(16.6, 15.4))
-        for (y, x) in [(19.2, 16), (21.6, 16.6), (24.4, 17)] as [(CGFloat, CGFloat)] {
-            path.addQuadCurve(to: p(x, y), control: p(x + 1.7, y - 1.4))
-        }
-        path.addLine(to: p(7, 24.4))
-        for (y, x) in [(21.6, 7.4), (19.2, 8), (17, 8.6)] as [(CGFloat, CGFloat)] {
-            path.addQuadCurve(to: p(x, y), control: p(x - 2, y + 1.2))
-        }
-        path.addCurve(to: p(8.3, 9.4), control1: p(7.4, 15.4), control2: p(7, 12))
-        path.closeSubpath()
-        return path
-    }()
 }
