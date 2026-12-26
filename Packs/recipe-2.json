@@ -1,0 +1,62 @@
+{
+  "seed": 20261226,
+  "unlockProductID": "com.irendi.coronet.unlockall",
+  "packs": [
+    {
+      "id": "mosaic", "name": "Mosaic", "subtitle": "More squares", "free": false,
+      "segments": [
+        { "geometry": "square", "size": 7, "count": 20, "difficulty": ["easy", "medium"], "minScore": 3, "maxSingleCells": 0 },
+        { "geometry": "square", "size": 8, "count": 30, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 9, "count": 30, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 10, "count": 14, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 10, "count": 6, "difficulty": ["hard"], "maxSingleCells": 0 }
+      ]
+    },
+    {
+      "id": "basalt", "name": "Basalt", "subtitle": "More hexagons", "free": false,
+      "segments": [
+        { "geometry": "hex", "size": 5, "count": 30, "difficulty": ["easy", "medium"], "minScore": 3, "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 6, "count": 35, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 6, "count": 10, "difficulty": ["hard"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 7, "count": 20, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 7, "count": 5, "difficulty": ["hard"], "maxSingleCells": 0 }
+      ]
+    },
+    {
+      "id": "medley", "name": "Medley", "subtitle": "Squares and hexagons in turn", "free": false,
+      "segments": [
+        { "geometry": "square", "size": 7, "count": 10, "difficulty": ["easy", "medium"], "minScore": 3, "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 5, "count": 15, "difficulty": ["easy", "medium"], "minScore": 3, "maxSingleCells": 0 },
+        { "geometry": "square", "size": 8, "count": 15, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 6, "count": 20, "difficulty": ["medium", "hard"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 9, "count": 15, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 7, "count": 10, "difficulty": ["medium", "hard"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 10, "count": 10, "difficulty": ["medium", "hard"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 8, "count": 5, "difficulty": ["medium", "hard"], "maxSingleCells": 0 }
+      ]
+    },
+    {
+      "id": "parquet", "name": "Parquet", "subtitle": "Larger squares", "free": false,
+      "segments": [
+        { "geometry": "square", "size": 8, "count": 25, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 9, "count": 35, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 9, "count": 10, "difficulty": ["hard"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 10, "count": 30, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 10, "count": 10, "difficulty": ["hard"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 11, "count": 25, "difficulty": ["medium", "hard"], "maxSingleCells": 0 },
+        { "geometry": "square", "size": 12, "count": 15, "difficulty": ["medium", "hard"], "maxSingleCells": 0 }
+      ]
+    },
+    {
+      "id": "snowflake", "name": "Snowflake", "subtitle": "Larger hexagons", "free": false,
+      "segments": [
+        { "geometry": "hex", "size": 5, "count": 20, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 6, "count": 40, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 6, "count": 20, "difficulty": ["hard"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 7, "count": 30, "difficulty": ["medium"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 7, "count": 20, "difficulty": ["hard"], "maxSingleCells": 0 },
+        { "geometry": "hex", "size": 8, "count": 20, "difficulty": ["medium", "hard", "expert"], "maxSingleCells": 0 }
+      ]
+    }
+  ]
+}

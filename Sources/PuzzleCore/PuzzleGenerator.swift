@@ -8,7 +8,8 @@ public enum PuzzleGenerator {
         /// How many template shapes to stamp into each board (square boards only).
         public var shapeCount = 0
         public var shapePool = ShapeLibrary.all
-        /// One-cell regions give a queen away for free, so they are limited.
+        /// One-cell regions give a queen away for free, so they are limited. With 0, boards are
+        /// built without them from the start.
         public var maxSingleCellRegions = 1
         public var maxAttempts = 5000
         /// How many border adjustments to try on a board that is not yet solvable.
@@ -110,17 +111,17 @@ private struct Draft {
 
     var puzzle: Puzzle { Puzzle(layout: layout, regions: regions) }
 
-    var singleCellRegions: Int {
-        var sizes = [Int](repeating: 0, count: layout.queenCount)
-        for id in regions { sizes[id] += 1 }
-        return sizes.filter { $0 == 1 }.count
-    }
+    var singleCellRegions: Int { puzzle.regionSizes.filter { $0 == 1 }.count }
+
+    /// False when a region may not shrink to its queen's cell alone.
+    let allowsSingleCells: Bool
 
     init?<R: RandomNumberGenerator>(
         layout: Layout, queens: [Int], options: PuzzleGenerator.Options, using rng: inout R
     ) {
         self.layout = layout
         self.queens = queens
+        allowsSingleCells = options.maxSingleCellRegions > 0
         regions = [Int](repeating: -1, count: layout.cellCount)
         frozen = [Bool](repeating: false, count: layout.queenCount)
         for (id, cell) in queens.enumerated() {
@@ -129,7 +130,20 @@ private struct Draft {
         for _ in 0..<options.shapeCount {
             guard stampShape(from: options.shapePool, using: &rng) else { return nil }
         }
+        if !allowsSingleCells {
+            guard pairUp(using: &rng) else { return nil }
+        }
         guard grow(using: &rng) else { return nil }
+    }
+
+    /// Gives every region that is still only a queen a second cell. Fails if one is walled in.
+    private mutating func pairUp<R: RandomNumberGenerator>(using rng: inout R) -> Bool {
+        for id in queens.indices.shuffled(using: &rng) where !frozen[id] {
+            let free = layout.adjacent[queens[id]].filter { regions[$0] < 0 }
+            guard let cell = free.randomElement(using: &rng) else { return false }
+            regions[cell] = id
+        }
+        return true
     }
 
     /// Places one template so that it covers exactly one queen and no other shape.
@@ -225,6 +239,7 @@ private struct Draft {
                 else { continue }
                 let to = regions[other]
                 guard to != from, !frozen[to], staysConnected(from, without: cell) else { continue }
+                if !allowsSingleCells && regions.filter({ $0 == from }).count == 2 { continue }
                 move = (cell, from, to)
                 break
             }

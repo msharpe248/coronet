@@ -35,6 +35,41 @@
       "id" : "grand-boards",
       "name" : "Grand Boards",
       "subtitle" : "The largest boards"
+    },
+    {
+      "file" : "mosaic",
+      "free" : false,
+      "id" : "mosaic",
+      "name" : "Mosaic",
+      "subtitle" : "More squares"
+    },
+    {
+      "file" : "basalt",
+      "free" : false,
+      "id" : "basalt",
+      "name" : "Basalt",
+      "subtitle" : "More hexagons"
+    },
+    {
+      "file" : "medley",
+      "free" : false,
+      "id" : "medley",
+      "name" : "Medley",
+      "subtitle" : "Squares and hexagons in turn"
+    },
+    {
+      "file" : "parquet",
+      "free" : false,
+      "id" : "parquet",
+      "name" : "Parquet",
+      "subtitle" : "Larger squares"
+    },
+    {
+      "file" : "snowflake",
+      "free" : false,
+      "id" : "snowflake",
+      "name" : "Snowflake",
+      "subtitle" : "Larger hexagons"
     }
   ],
   "unlockProductID" : "com.irendi.coronet.unlockall"

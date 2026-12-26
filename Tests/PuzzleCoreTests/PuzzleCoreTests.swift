@@ -144,6 +144,46 @@ final class PuzzleCoreTests: XCTestCase {
         }
     }
 
+    func testSymmetries() {
+        for layout in layouts {
+            let images = layout.symmetries
+            XCTAssertEqual(Set(images).count, layout.kind == .square ? 8 : 12)
+            for landing in images {
+                XCTAssertEqual(landing.sorted(), Array(0..<layout.cellCount))
+                for cell in 0..<layout.cellCount {
+                    XCTAssertEqual(Set(layout.touching[cell].map { landing[$0] }), Set(layout.touching[landing[cell]]))
+                }
+            }
+        }
+    }
+
+    func testTurnedAndMirroredPuzzlesReduceToTheSameOne() {
+        var rng = SeededRNG(seed: 8)
+        for layout in layouts {
+            let puzzle = PuzzleGenerator.randomPuzzle(layout, using: &rng)!.puzzle
+            let other = PuzzleGenerator.randomPuzzle(layout, using: &rng)!.puzzle
+            for landing in layout.symmetries {
+                var moved = puzzle.regions
+                for (cell, target) in landing.enumerated() { moved[target] = puzzle.regions[cell] }
+                XCTAssertEqual(Puzzle(layout: layout, regions: moved).symmetryReduced(), puzzle.symmetryReduced())
+            }
+            XCTAssertNotEqual(other.symmetryReduced(), puzzle.symmetryReduced())
+        }
+    }
+
+    func testBoardsWithoutSingleCells() {
+        var rng = SeededRNG(seed: 13)
+        for layout in layouts where layout.size > 3 {
+            var options = PuzzleGenerator.Options(layout: layout)
+            options.maxSingleCellRegions = 0
+            for _ in 0..<5 {
+                guard let level = PuzzleGenerator.generate(options, using: &rng) else { return XCTFail("no level") }
+                XCTAssertGreaterThan(level.puzzle.regionSizes.min()!, 1)
+                XCTAssertTrue(level.puzzle.isWellFormed)
+            }
+        }
+    }
+
     func testPackRoundTrip() throws {
         var rng = SeededRNG(seed: 3)
         let layout = Layout.hex(side: 4)

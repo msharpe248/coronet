@@ -7,6 +7,10 @@ let usage = """
     Build every pack the app ships from a recipe file:
       packgen --recipe <recipe.json> --out-dir <folder>
 
+    Add a recipe's packs to the ones already in the folder. Those stay as they are, and
+    nothing new repeats a puzzle in them:
+      packgen --recipe <recipe.json> --out-dir <folder> --add
+
     Or generate one ad-hoc pack:
       --name <text>          pack name (default "Pack")
       --geometry <kind>      square or hex (default square)
@@ -14,6 +18,7 @@ let usage = """
       --count <n>            levels per size (default 10)
       --difficulty <d,...>   easy, medium, hard, expert (default: any)
       --shapes <n>           template shapes stamped into each level; square only (default 0)
+      --single-cells <n>     one-cell regions allowed in each level (default 1)
       --seed <n>             random seed; the same seed gives the same pack (default 1)
       --out <path>           write the pack as JSON
       --preview <path>       write a web page that draws every level and lets you play it
@@ -38,6 +43,8 @@ struct Segment: Codable {
     var shapes: Int?
     /// Skip levels easier than this score (0 means solvable by single-cell steps alone).
     var minScore: Int?
+    /// How many one-cell regions a level may have (default 1).
+    var maxSingleCells: Int?
 
     var layout: Layout {
         switch geometry {
@@ -66,11 +73,46 @@ struct Recipe: Codable {
     var packs: [PackRecipe]
 }
 
+/// What has been made so far, so that nothing is made twice.
+struct Seen {
+    /// Finds a repeat even when it is turned or mirrored, and boards with the same queen
+    /// positions. Off for the first recipe, whose packs were made without it.
+    var strict = false
+    private var puzzles = Set<Puzzle>()
+    private var answers = Set<[Int]>()
+
+    init(strict: Bool) {
+        self.strict = strict
+    }
+
+    /// Notes a puzzle. Returns false if it repeats an earlier one.
+    mutating func insert(_ puzzle: Puzzle, solution: [Int]) -> Bool {
+        guard strict else { return puzzles.insert(puzzle).inserted }
+        let layout = puzzle.layout
+        let answer = [layout.kind == .hex ? 1 : 0, layout.size] + solution
+        let reduced = puzzle.symmetryReduced()
+        guard !puzzles.contains(reduced), !answers.contains(answer) else { return false }
+        puzzles.insert(reduced)
+        answers.insert(answer)
+        return true
+    }
+
+    /// Notes the levels of a shipped pack, which may share queen positions with each other.
+    mutating func add(shipped pack: Pack) {
+        for level in pack.levels {
+            guard let puzzle = level.puzzle else { fail("level \(level.id) of \(pack.id) is damaged") }
+            puzzles.insert(puzzle.symmetryReduced())
+            answers.insert([level.geometry == .hex ? 1 : 0, level.size] + level.solutionCells(in: puzzle.layout))
+        }
+    }
+}
+
 /// Generates one segment. Every level is re-checked by brute force before it is accepted.
-func makeLevels(_ segment: Segment, using rng: inout SeededRNG, seen: inout Set<Puzzle>) -> [Level] {
+func makeLevels(_ segment: Segment, using rng: inout SeededRNG, seen: inout Seen) -> [Level] {
     let layout = segment.layout
     var options = PuzzleGenerator.Options(layout: layout)
     options.shapeCount = segment.shapes ?? 0
+    options.maxSingleCellRegions = segment.maxSingleCells ?? options.maxSingleCellRegions
     if let wanted = segment.difficulty {
         options.difficulties = Set(wanted)
     }
@@ -84,7 +126,7 @@ func makeLevels(_ segment: Segment, using rng: inout SeededRNG, seen: inout Set<
             break
         }
         attempts += level.attempts
-        guard level.analysis.score >= (segment.minScore ?? 0), seen.insert(level.puzzle).inserted else { continue }
+        guard level.analysis.score >= (segment.minScore ?? 0), seen.insert(level.puzzle, solution: level.solution) else { continue }
         guard PuzzleSolver.solutions(level.puzzle, limit: 2) == [level.solution] else {
             fail("internal error: a generated board does not have exactly one solution")
         }
@@ -133,8 +175,9 @@ func printBoard(_ level: Level) {
     print("")
 }
 
-/// Builds every pack in a recipe, plus the catalogue that lists them.
-func build(recipePath: String, outDir: String) {
+/// Builds every pack in a recipe, plus the catalogue that lists them. When adding, the packs
+/// already in the folder are kept and listed first.
+func build(recipePath: String, outDir: String, adding: Bool) {
     let recipe: Recipe
     do {
         recipe = try JSONDecoder().decode(Recipe.self, from: Data(contentsOf: URL(fileURLWithPath: recipePath)))
@@ -142,10 +185,22 @@ func build(recipePath: String, outDir: String) {
         fail("could not read recipe \(recipePath): \(error)")
     }
     var rng = SeededRNG(seed: recipe.seed)
-    var seen = Set<Puzzle>()
+    var seen = Seen(strict: adding)
     let folder = URL(fileURLWithPath: outDir)
     var entries: [Catalog.Entry] = []
     do {
+        if adding {
+            let catalog = try JSONDecoder().decode(
+                Catalog.self, from: Data(contentsOf: folder.appendingPathComponent("catalog.json")))
+            guard catalog.unlockProductID == recipe.unlockProductID else { fail("the recipe has a different unlockProductID") }
+            for entry in catalog.packs {
+                if recipe.packs.contains(where: { $0.id == entry.id }) {
+                    fail("\(entry.id) is already in \(outDir). Players' progress is keyed to it, so it is never replaced.")
+                }
+                seen.add(shipped: try Pack.decode(Data(contentsOf: folder.appendingPathComponent("\(entry.file).json"))))
+            }
+            entries = catalog.packs
+        }
         for packRecipe in recipe.packs {
             log("\(packRecipe.name)")
             var levels: [Level] = []
@@ -155,6 +210,8 @@ func build(recipePath: String, outDir: String) {
                     levels.append(level)
                 }
             }
+            let wanted = packRecipe.segments.reduce(0) { $0 + $1.count }
+            guard levels.count == wanted else { fail("\(packRecipe.name) has \(levels.count) of \(wanted) levels") }
             let pack = Pack(id: packRecipe.id, name: packRecipe.name, levels: levels)
             write(try pack.encoded(), to: folder.appendingPathComponent("\(packRecipe.id).json"),
                   describing: "\(levels.count) levels")
@@ -172,7 +229,7 @@ func build(recipePath: String, outDir: String) {
 /// Generates a single pack from command-line options.
 func adHoc(_ arguments: [String]) {
     var name = "Pack", geometry = Layout.Kind.square, sizes = [7], count = 10
-    var difficulties: [Difficulty]?, shapes = 0, seed: UInt64 = 1
+    var difficulties: [Difficulty]?, shapes = 0, singles = 1, seed: UInt64 = 1
     var out: String?, preview: String?, printBoards = false
     var index = 0
     func value(for flag: String) -> String {
@@ -203,6 +260,9 @@ func adHoc(_ arguments: [String]) {
         case "--shapes":
             guard let n = Int(value(for: flag)), n >= 0 else { fail("--shapes must be 0 or more") }
             shapes = n
+        case "--single-cells":
+            guard let n = Int(value(for: flag)), n >= 0 else { fail("--single-cells must be 0 or more") }
+            singles = n
         case "--seed":
             guard let n = UInt64(value(for: flag)) else { fail("--seed must be a whole number") }
             seed = n
@@ -215,12 +275,12 @@ func adHoc(_ arguments: [String]) {
     }
 
     var rng = SeededRNG(seed: seed)
-    var seen = Set<Puzzle>()
+    var seen = Seen(strict: true)
     var levels: [Level] = []
     for size in sizes {
         let segment = Segment(
             geometry: geometry, size: size, count: count, difficulty: difficulties,
-            shapes: shapes, minScore: nil)
+            shapes: shapes, minScore: nil, maxSingleCells: singles)
         for var level in makeLevels(segment, using: &rng, seen: &seen) {
             level.id = levels.count + 1
             levels.append(level)
@@ -247,7 +307,7 @@ if arguments.contains("--help") || arguments.contains("-h") {
     guard at + 1 < arguments.count, let dir = arguments.firstIndex(of: "--out-dir"), dir + 1 < arguments.count else {
         fail("--recipe needs a file, and --out-dir a folder")
     }
-    build(recipePath: arguments[at + 1], outDir: arguments[dir + 1])
+    build(recipePath: arguments[at + 1], outDir: arguments[dir + 1], adding: arguments.contains("--add"))
 } else {
     adHoc(arguments)
 }

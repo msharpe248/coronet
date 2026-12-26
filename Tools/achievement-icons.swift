@@ -205,3 +205,112 @@ do {
     medallion(context, at: centre, radius: 160, fill: ink, crown: paper)
     try save(context, "grand-boards", in: folder)
 }
+
+// Mosaic: a wall of small square tiles with the crown on the largest one.
+do {
+    let context = canvas()
+    board(context, [
+        [0, 1, 1, 2],
+        [0, 6, 6, 2],
+        [3, 6, 6, 4],
+        [3, 5, 5, 4],
+    ], cell: 156, colors: [teal, gold, salmon, blue, sage, rose, paper])
+    crown(context, at: centre, width: 200, ink)
+    try save(context, "mosaic", in: folder)
+}
+
+/// Hexagon cells filled, parted by heavy lines. Offsets are axial: (column, row).
+func hexagons(_ context: CGContext, _ cells: [(q: Int, r: Int, fill: UInt32)], radius: CGFloat) {
+    context.setStrokeColor(color(ink))
+    context.setLineWidth(heavy)
+    for cell in cells {
+        let x = centre.x + radius * 3.0.squareRoot() * (CGFloat(cell.q) + CGFloat(cell.r) / 2)
+        let path = hexagon(at: CGPoint(x: x, y: centre.y + radius * 1.5 * CGFloat(cell.r)), radius: radius)
+        context.addPath(path)
+        context.setFillColor(color(cell.fill))
+        context.fillPath()
+        context.addPath(path)
+        context.strokePath()
+    }
+}
+
+// Basalt: columns of rock seen from the front, each with a hexagon top, the crown on the tallest.
+do {
+    let context = canvas()
+    let radius: CGFloat = 128, step = radius * 3.0.squareRoot()
+    context.setLineWidth(heavy)
+    context.setStrokeColor(color(ink))
+    for (column, top, side, face) in [(-1, 470, blue, teal), (1, 540, lilac, rose), (0, 350, sand, paper)] as [(CGFloat, CGFloat, UInt32, UInt32)] {
+        let x = centre.x + column * step
+        let shaft = CGMutablePath()
+        shaft.move(to: CGPoint(x: x - step / 2, y: top))
+        shaft.addLine(to: CGPoint(x: x - step / 2, y: 770))
+        shaft.addLine(to: CGPoint(x: x, y: 770 + radius / 2))
+        shaft.addLine(to: CGPoint(x: x + step / 2, y: 770))
+        shaft.addLine(to: CGPoint(x: x + step / 2, y: top))
+        shaft.closeSubpath()
+        context.addPath(shaft)
+        context.setFillColor(color(side))
+        context.fillPath()
+        context.addPath(shaft)
+        context.strokePath()
+        context.move(to: CGPoint(x: x, y: top + radius))
+        context.addLine(to: CGPoint(x: x, y: 770 + radius / 2))
+        context.strokePath()
+        let cap = hexagon(at: CGPoint(x: x, y: top), radius: radius)
+        context.addPath(cap)
+        context.setFillColor(color(face))
+        context.fillPath()
+        context.addPath(cap)
+        context.strokePath()
+    }
+    crown(context, at: CGPoint(x: centre.x, y: 350), width: 150, ink)
+    try save(context, "basalt", in: folder)
+}
+
+// Medley: squares and hexagons in turn around the crown.
+do {
+    let context = canvas()
+    context.setStrokeColor(color(ink))
+    context.setLineWidth(heavy)
+    for (index, fill) in [salmon, blue, gold, lilac, sage, teal].enumerated() {
+        let angle = CGFloat.pi / 180 * CGFloat(60 * index - 90)
+        let at = CGPoint(x: centre.x + 285 * cos(angle), y: centre.y + 285 * sin(angle))
+        let path = index % 2 == 0
+            ? CGPath(rect: CGRect(x: at.x - 98, y: at.y - 98, width: 196, height: 196), transform: nil)
+            : hexagon(at: at, radius: 120)
+        context.addPath(path)
+        context.setFillColor(color(fill))
+        context.fillPath()
+        context.addPath(path)
+        context.strokePath()
+    }
+    crown(context, at: centre, width: 220, ink)
+    try save(context, "medley", in: folder)
+}
+
+// Parquet: floor blocks laid in a basket weave, with the crown on a dark disc.
+do {
+    let context = canvas()
+    board(context, [
+        [0, 0, 1, 2],
+        [3, 3, 1, 2],
+        [4, 5, 6, 6],
+        [4, 5, 7, 7],
+    ], cell: 156, colors: [sand, salmon, gold, gold, salmon, sand, gold, sand])
+    medallion(context, at: centre, radius: 150, fill: ink, crown: paper)
+    try save(context, "parquet", in: folder)
+}
+
+// Snowflake: six arms of hexagons around the crown.
+do {
+    let context = canvas()
+    var cells: [(q: Int, r: Int, fill: UInt32)] = [(0, 0, paper)]
+    for (q, r) in [(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)] {
+        cells.append((q, r, blue))
+        cells.append((2 * q, 2 * r, teal))
+    }
+    hexagons(context, cells, radius: 100)
+    crown(context, at: centre, width: 124, ink)
+    try save(context, "snowflake", in: folder)
+}

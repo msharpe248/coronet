@@ -18,7 +18,7 @@ Place one queen in every row, every column and every colored region, and never l
 
 **No guessing, ever.** Every puzzle has exactly one solution and can be solved by reasoning alone.
 
-**440 puzzles in five packs.** The first 60 are free. One purchase unlocks the rest on iPhone, iPad and Mac.
+**1,040 puzzles in ten packs.** The first 60 are free. One purchase unlocks the rest on iPhone, iPad and Mac.
 
 **Hints that explain.** A hint shows the next step on the board and tells you why it works.
 
@@ -37,6 +37,11 @@ Place one queen in every row, every column and every colored region, and never l
 | Patchwork | 120 | Squares | |
 | Shapes | 80 | Squares built around plus signs, stairs and arrows | |
 | Grand Boards | 60 | The largest squares and hexagons | |
+| Mosaic | 100 | Squares | |
+| Basalt | 100 | Hexagons | |
+| Medley | 100 | Squares and hexagons in turn | |
+| Parquet | 150 | Larger squares | |
+| Snowflake | 150 | Larger hexagons | |
 
 ## Footer links
 

@@ -209,19 +209,23 @@ struct PaywallView: View {
                         .multilineTextAlignment(.center)
                         .opacity(0.75)
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(paid) { shelf in
-                        HStack {
-                            Text(shelf.entry.name).font(.headline)
-                            Spacer()
-                            Text("\(shelf.pack.levels.count) puzzles").font(.subheadline).opacity(0.7)
+                // The list scrolls when it has to, so the purchase button is always in view.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(paid) { shelf in
+                            HStack {
+                                Text(shelf.entry.name).font(.headline)
+                                Spacer()
+                                Text("\(shelf.pack.levels.count) puzzles").font(.subheadline).opacity(0.7)
+                            }
                         }
                     }
+                    .padding(16)
+                    .themedCard()
+                    // Room for the card's outline and shadow, which the scroll view would clip.
+                    .padding(6)
                 }
-                .padding(16)
-                .themedCard()
-
-                Spacer(minLength: 0)
+                .scrollBounceBehavior(.basedOnSize)
 
                 if let product = purchases.product {
                     Button(isBuying ? "Purchasing…" : "Unlock for \(product.displayPrice)") {

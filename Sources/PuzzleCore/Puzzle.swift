@@ -82,6 +82,26 @@ public struct Puzzle: Sendable, Hashable {
         return Puzzle(layout: layout, regions: renumbered)
     }
 
+    /// The one form shared by this puzzle and all its rotations and mirror images, so two
+    /// puzzles are the same to a player exactly when these are equal.
+    public func symmetryReduced() -> Puzzle {
+        let images = layout.symmetries.map { landing -> Puzzle in
+            var moved = regions
+            for (cell, target) in landing.enumerated() {
+                moved[target] = regions[cell]
+            }
+            return Puzzle(layout: layout, regions: moved).canonicalized()
+        }
+        return images.min { $0.regions.lexicographicallyPrecedes($1.regions) }!
+    }
+
+    /// How many cells each region has.
+    public var regionSizes: [Int] {
+        var sizes = [Int](repeating: 0, count: layout.queenCount)
+        for id in regions { sizes[id] += 1 }
+        return sizes
+    }
+
     /// True when every region id is used and each region is one connected piece.
     public var isWellFormed: Bool {
         var seen = [Bool](repeating: false, count: layout.cellCount)

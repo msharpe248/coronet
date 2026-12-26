@@ -18,12 +18,12 @@ Logic puzzles on hex & squares
 
 The subtitle does not repeat "queens", because the name already has it and Apple's search counts each word once.
 
-## Promotional text (170 max) — 119
+## Promotional text (170 max) — 121
 
 This can be changed at any time without a new version.
 
 ```
-A queens logic puzzle on squares and hexagons. 440 puzzles, every one solvable without guessing. The first 60 are free.
+A queens logic puzzle on squares and hexagons. 1,040 puzzles, every one solvable without guessing. The first 60 are free.
 ```
 
 ## Description (4000 max)
@@ -36,14 +36,19 @@ Place one queen in every row, every column and every colored region, and never l
 NO GUESSING, EVER
 Every puzzle has exactly one solution, and every puzzle can be solved by reasoning alone. Each one was checked by a solver that is not allowed to guess.
 
-440 PUZZLES
+1,040 PUZZLES
 • First Steps: 60 puzzles on squares and hexagons
 • Honeycomb: 120 hexagon puzzles
 • Patchwork: 120 square puzzles
 • Shapes: 80 puzzles built around plus signs, stairs and arrows
 • Grand Boards: 60 puzzles on the largest boards
+• Mosaic: 100 more square puzzles
+• Basalt: 100 more hexagon puzzles
+• Medley: 100 puzzles, squares and hexagons in turn
+• Parquet: 150 puzzles on larger squares
+• Snowflake: 150 puzzles on larger hexagons
 
-First Steps is free. One purchase unlocks the other four packs on iPhone, iPad and Mac. There is no subscription.
+First Steps is free. One purchase unlocks the other nine packs on iPhone, iPad and Mac. There is no subscription.
 
 HINTS THAT EXPLAIN
 When you are stuck, a hint shows the next step on the board and tells you why it works. If you have made a mistake, it points that out first.

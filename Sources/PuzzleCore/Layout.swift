@@ -58,6 +58,30 @@ public struct Layout: Sendable, Hashable {
             edgeSteps: steps, touchSteps: steps)
     }
 
+    /// Every rotation and mirror image of the board, the board as it is among them. Each is the
+    /// cell that every cell lands on: 8 for a square, 12 for a hexagon.
+    public var symmetries: [[Int]] {
+        let last = size - 1
+        let turn: (Cell) -> Cell = switch kind {
+        case .square: { Cell(row: $0.col, col: last - $0.row) }
+        case .hex: { Cell(row: $0.row + $0.col, col: -$0.row) }
+        }
+        var index: [Cell: Int] = [:]
+        for (i, position) in positions.enumerated() {
+            index[position] = i
+        }
+        var result: [[Int]] = []
+        // Swapping the two coordinates mirrors either kind of board.
+        for start in [positions, positions.map { Cell(row: $0.col, col: $0.row) }] {
+            var current = start
+            for _ in 0..<(kind == .square ? 4 : 6) {
+                result.append(current.map { index[$0]! })
+                current = current.map(turn)
+            }
+        }
+        return result
+    }
+
     private init(
         kind: Kind, size: Int, queenCount: Int, positions: [Cell],
         lines: (Cell) -> [Int], edgeSteps: [(Int, Int)], touchSteps: [(Int, Int)]

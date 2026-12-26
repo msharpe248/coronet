@@ -43,7 +43,7 @@ Turn Game Center on for both platforms, then add:
 
 ### Achievements
 
-The app reports each one as a percentage, so players see it fill up as they work through a pack. Apple allows at most 100 points for one achievement and 1000 across the game, so each is worth 100.
+The app reports each one as a percentage, so players see it fill up as they work through a pack. Apple allows at most 100 points for one achievement and 1000 across the game, so each is worth 100. The ten packs use all 1000 points: a pack added after these needs points taken from the others, or none.
 
 | Achievement ID | Name | Before it is earned | Once earned | Points |
 |---|---|---|---|---|
@@ -52,6 +52,11 @@ The app reports each one as a percentage, so players see it fill up as they work
 | `coronet.pack.patchwork` | Patchwork | Solve every puzzle in Patchwork. | You solved every puzzle in Patchwork. | 100 |
 | `coronet.pack.shapes` | Shapes | Solve every puzzle in Shapes. | You solved every puzzle in Shapes. | 100 |
 | `coronet.pack.grand_boards` | Grand Boards | Solve every puzzle in Grand Boards. | You solved every puzzle in Grand Boards. | 100 |
+| `coronet.pack.mosaic` | Mosaic | Solve every puzzle in Mosaic. | You solved every puzzle in Mosaic. | 100 |
+| `coronet.pack.basalt` | Basalt | Solve every puzzle in Basalt. | You solved every puzzle in Basalt. | 100 |
+| `coronet.pack.medley` | Medley | Solve every puzzle in Medley. | You solved every puzzle in Medley. | 100 |
+| `coronet.pack.parquet` | Parquet | Solve every puzzle in Parquet. | You solved every puzzle in Parquet. | 100 |
+| `coronet.pack.snowflake` | Snowflake | Solve every puzzle in Snowflake. | You solved every puzzle in Snowflake. | 100 |
 
 Each achievement needs a picture. They are in `game-center/`, one per pack and named after it (`first-steps.png` and so on), 1024 × 1024 with no transparency. Game Center shows them in a circle. `Tools/achievement-icons.swift` draws them; add a picture there for any later pack.
 
@@ -75,10 +80,10 @@ The app uses no encryption of its own. The project already declares this (`ITSAp
 Coronet is a logic puzzle game. No account or sign-in is needed.
 
 The first pack, First Steps (60 puzzles), is free. The non-consumable in-app purchase
-com.irendi.coronet.unlockall unlocks the other four packs. It can be bought from the
+com.irendi.coronet.unlockall unlocks the other nine packs. It can be bought from the
 "Unlock all packs" button on the first screen and restored from Settings.
 
-Game Center (one leaderboard, five achievements) and iCloud sync are optional and the
+Game Center (one leaderboard, ten achievements) and iCloud sync are optional and the
 game works without them.
 ```
 
